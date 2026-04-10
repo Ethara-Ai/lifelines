@@ -27,77 +27,25 @@ class Printer:
             self.add_to_headers(tuple_)
 
     def add_to_headers(self, tuple_):
-        self.headers.append(tuple_)
+        pass
 
     def print_specific_style(self, style):
-        if style == "html":
-            return self._html_print()
-        elif style == "ascii":
-            return self._ascii_print()
-        elif style == "latex":
-            return self._latex_print()
-        else:
-            raise ValueError("style not available.")
+        pass
 
     def print(self, style=None):
-        if style is not None:
-            self.print_specific_style(style)
-        else:
-            try:
-                from IPython.display import display
-
-                display(self)
-            except ImportError:
-                self._ascii_print()
+        pass
 
     def _latex_print(self):
-        print(self.to_latex())
+        pass
 
     def to_latex(self):
-        summary_df = self.model.summary
-        if self.columns is None:
-            columns = summary_df.columns
-        else:
-            columns = summary_df.columns.intersection(self.columns)
-        s = summary_df[columns].style
-        s = s.format(precision=self.decimals)
-        return s.to_latex()
+        pass
 
     def _html_print(self):
-        print(self.to_html())
+        pass
 
     def to_html(self):
-        summary_df = self.model.summary
-
-        decimals = self.decimals
-        if self.columns is None:
-            columns = summary_df.columns
-        else:
-            columns = summary_df.columns.intersection(self.columns)
-
-        headers = self.headers.copy()
-        headers.insert(0, ("model", "lifelines." + self.model._class_name))
-
-        header_df = pd.DataFrame.from_records(headers).set_index(0)
-
-        header_html = header_df.to_html(header=False, notebook=True, index_names=False)
-
-        summary_html = summary_df[columns].to_html(
-            col_space=12,
-            index_names=False,
-            float_format=utils.format_floats(decimals),
-            formatters={
-                **{c: utils.format_exp_floats(decimals) for c in columns if "exp(" in c},
-                **{"p": utils.format_p_value(decimals)},
-            },
-        )
-
-        if self.footers:
-            footer_df = pd.DataFrame.from_records(self.footers).set_index(0)
-            footer_html = "<br>" + footer_df.to_html(header=False, notebook=True, index_names=False)
-        else:
-            footer_html = ""
-        return header_html + summary_html + footer_html
+        pass
 
     def to_ascii(self):
         df = self.model.summary
@@ -177,15 +125,15 @@ class Printer:
         return repr_string
 
     def _ascii_print(self):
-        print(self.to_ascii())
+        pass
 
     def _repr_latex_(
         self,
     ):
-        return self.to_latex()
+        pass
 
     def _repr_html_(self):
-        return self.to_html()
+        pass
 
     def __repr__(self):
         return self.to_ascii()

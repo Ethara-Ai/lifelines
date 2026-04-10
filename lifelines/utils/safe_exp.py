@@ -89,7 +89,7 @@ MAX = np.log(np.finfo(float).max) - 75
 
 
 def safe_exp_vjp(ans, x):
-    return lambda g: g * ans
+    pass
 
 
 @primitive

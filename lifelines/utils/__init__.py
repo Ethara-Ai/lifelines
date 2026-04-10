@@ -51,29 +51,17 @@ class CensoringType(Enum):
     @classmethod
     def right_censoring(cls, function: Callable) -> Callable:
         @wraps(function)
-        def f(model, *args, **kwargs):
-            cls.set_censoring_type(model, cls.RIGHT)
-            return function(model, *args, **kwargs)
-
-        return f
+        pass
 
     @classmethod
     def left_censoring(cls, function: Callable) -> Callable:
         @wraps(function)
-        def f(model, *args, **kwargs):
-            cls.set_censoring_type(model, cls.LEFT)
-            return function(model, *args, **kwargs)
-
-        return f
+        pass
 
     @classmethod
     def interval_censoring(cls, function: Callable) -> Callable:
         @wraps(function)
-        def f(model, *args, **kwargs):
-            cls.set_censoring_type(model, cls.INTERVAL)
-            return function(model, *args, **kwargs)
-
-        return f
+        pass
 
     @classmethod
     def is_right_censoring(cls, model) -> bool:
@@ -97,7 +85,7 @@ class CensoringType(Enum):
 
     @classmethod
     def set_censoring_type(cls, model, censoring_type) -> None:
-        model._censoring_type = censoring_type
+        pass
 
 
 def qth_survival_times(q, survival_functions) -> Union[pd.DataFrame, float]:
@@ -245,41 +233,12 @@ def restricted_mean_survival_time(
     https://bmcmedresmethodol.biomedcentral.com/articles/10.1186/1471-2288-13-152#Sec27
 
     """
-    t = coalesce(t, np.inf)
-
-    mean = _expected_value_of_survival_up_to_t(model_or_survival_function, t)
-    if return_variance:
-        sq = _expected_value_of_survival_squared_up_to_t(model_or_survival_function, t)
-        return (mean, sq - mean**2)
-    else:
-        return mean
+    pass
 
 
 def _expected_value_of_survival_up_to_t(model_or_survival_function, t: float = np.inf) -> float:
 
-    import lifelines
-
-    if isinstance(model_or_survival_function, pd.DataFrame):
-        warnings.warn(
-            "Approximating RMST using the precomputed survival function. You likely will get a more accurate estimate if you provide the fitted Model instead of the survival function.\n",
-            ApproximationWarning,
-        )
-        sf = model_or_survival_function.loc[:t]
-        sf = pd.concat((sf, pd.DataFrame([1], index=[0], columns=sf.columns))).sort_index()
-        return trapezoid(y=sf.values[:, 0], x=sf.index)
-    elif isinstance(model_or_survival_function, lifelines.fitters.UnivariateFitter):
-        # lifelines model
-        model = model_or_survival_function
-        # if KM, we can compute exactly
-        if isinstance(model, lifelines.KaplanMeierFitter):
-            sf = model.survival_function_.loc[:t]
-            sf = pd.concat((sf, pd.DataFrame([model.predict(t)], index=[t], columns=sf.columns))).sort_index()
-            sf = sf.reset_index()
-            return (sf["index"].diff().shift(-1) * sf[model._label]).sum()
-        else:
-            return quad(model.predict, 0, t, epsabs=1.49e-10, epsrel=1e-10)[0]
-    else:
-        raise ValueError("Can't compute RMST of object %s" % model_or_survival_function)
+    pass
 
 
 def _expected_value_of_survival_squared_up_to_t(
@@ -307,19 +266,7 @@ def _expected_value_of_survival_squared_up_to_t(
     https://bmcmedresmethodol.biomedcentral.com/articles/10.1186/1471-2288-13-152#Sec27
 
     """
-    import lifelines
-
-    if isinstance(model_or_survival_function, pd.DataFrame):
-        sf = model_or_survival_function.loc[:t]
-        sf = pd.concat((sf, pd.DataFrame([1], index=[0], columns=sf.columns))).sort_index()
-        sf_tau = sf * sf.index.values[:, None]
-        return 2 * trapezoid(y=sf_tau.values[:, 0], x=sf_tau.index)
-    elif isinstance(model_or_survival_function, lifelines.fitters.UnivariateFitter):
-        # lifelines model
-        model = model_or_survival_function
-        return 2 * quad(lambda tau: (tau * model.predict(tau)), 0, t, epsabs=1.49e-10, epsrel=1e-10)[0]
-    else:
-        raise ValueError("Can't compute value for object %s" % model_or_survival_function)
+    pass
 
 
 def group_survival_table_from_events(
@@ -391,50 +338,7 @@ def group_survival_table_from_events(
     survival_table_from_events
 
     """
-
-    n = np.max(groups.shape)
-    assert n == np.max(durations.shape) == np.max(event_observed.shape), "inputs must be of the same length."
-
-    if birth_times is None:
-        # Create some birth times
-        birth_times = np.zeros(np.max(durations.shape))
-        birth_times[:] = np.min(durations)
-
-    if weights is None:
-        # Create some trivial weights
-        weights = np.ones_like(durations)
-
-    assert n == np.max(birth_times.shape), "inputs must be of the same length."
-
-    groups, durations, event_observed, birth_times = [
-        pd.Series(np.asarray(vector).reshape(n)) for vector in [groups, durations, event_observed, birth_times]
-    ]
-    unique_groups = groups.unique()
-
-    for i, group in enumerate(unique_groups):
-        ix = groups == group
-        T = durations[ix]
-        C = event_observed[ix]
-        B = birth_times[ix]
-        W = weights[ix]
-        group_name = str(group)
-        columns = [event_name + ":" + group_name for event_name in ["removed", "observed", "censored", "entrance", "at_risk"]]
-        if i == 0:
-            survival_table = survival_table_from_events(T, C, B, columns=columns, weights=W)
-        else:
-            survival_table = survival_table.join(survival_table_from_events(T, C, B, columns=columns, weights=W), how="outer")
-
-    survival_table = survival_table.fillna(0)
-    # hmmm pandas its too bad I can't do data.loc[:limit] and leave out the if.
-    if int(limit) != -1:
-        survival_table = survival_table.loc[:limit]
-
-    return (
-        unique_groups,
-        survival_table.filter(like="removed:"),
-        survival_table.filter(like="observed:"),
-        survival_table.filter(like="censored:"),
-    )
+    pass
 
 
 def survival_table_from_events(
@@ -611,21 +515,7 @@ def survival_events_from_table(survival_table, observed_deaths_col="observed", c
     ``survival_table_from_events``
 
     """
-    T_ = []
-    E_ = []
-    W_ = []
-
-    for t, row in survival_table.iterrows():
-        if row[observed_deaths_col] > 0:
-            T_.append(t)
-            E_.append(1)
-            W_.append(row[observed_deaths_col])
-        if row[censored_col] > 0:
-            T_.append(t)
-            E_.append(0)
-            W_.append(row[censored_col])
-
-    return np.asarray(T_), np.asarray(E_), np.asarray(W_)
+    pass
 
 
 def datetimes_to_durations(
@@ -674,24 +564,7 @@ def datetimes_to_durations(
         E # array([ True, False,  True])
 
     """
-    fill_date_ = pd.Series(fill_date).squeeze()
-    freq_string = "timedelta64[%s]" % freq
-    start_times = pd.Series(start_times).copy()
-    end_times = pd.Series(end_times).copy()
-
-    C = ~(pd.isnull(end_times).values | end_times.astype(str).isin(na_values or [""]))
-    end_times[~C] = fill_date_
-    start_times_ = pd.to_datetime(start_times, dayfirst=dayfirst, format=format)
-    end_times_ = pd.to_datetime(end_times, dayfirst=dayfirst, errors="coerce", format=format)
-    deaths_after_cutoff = end_times_ > pd.to_datetime(fill_date_)
-    C[deaths_after_cutoff] = False
-    # Avoid duration info leaking from beyond fill date
-    end_times_[deaths_after_cutoff] = pd.to_datetime(fill_date_)
-
-    T = (end_times_ - start_times_).values.astype(freq_string).astype(float)
-    if (T < 0).sum():
-        warnings.warn("Warning: some values of start_times are after end_times.\n", UserWarning)
-    return T, C.values
+    pass
 
 
 def coalesce(*args) -> Any:
@@ -746,44 +619,7 @@ def k_fold_cross_validation(
 
 
     """
-    # Make sure fitters is a list
-    fitters = _to_list(fitters)
-
-    # Each fitter has its own scores
-    fitter_scores = [[] for _ in fitters]
-
-    n, _ = df.shape
-    df = df.copy()
-
-    if seed is not None:
-        np.random.seed(seed)
-
-    if event_col is None:
-        event_col = "E"
-        df[event_col] = 1.0
-
-    df = df.reindex(np.random.permutation(df.index)).sort_values(event_col)
-
-    assignments = np.array((n // k + 1) * list(range(1, k + 1)))
-    assignments = assignments[:n]
-
-    testing_columns = df.columns.drop([duration_col, event_col])
-
-    for i in range(1, k + 1):
-
-        ix = assignments == i
-        training_data = df.loc[~ix]
-        testing_data = df.loc[ix]
-
-        for fitter, scores in zip(fitters, fitter_scores):
-            # fit the fitter to the training data
-            fitter.fit(training_data, duration_col=duration_col, event_col=event_col, **fitter_kwargs)
-            scores.append(fitter.score(testing_data, scoring_method=scoring_method))
-
-    # If a single fitter was given as argument, return a single result
-    if len(fitters) == 1:
-        return fitter_scores[0]
-    return fitter_scores
+    pass
 
 
 def normalize(X, mean=None, std=None):
@@ -802,13 +638,11 @@ def unnormalize(X, mean, std):
     Reverse a normalization. Requires the original mean and
     standard deviation of the data set.
     """
-    return X * std + mean
+    pass
 
 
 def epanechnikov_kernel(t, T, bandwidth=1.0):
-    M = 0.75 * (1 - ((t - T) / bandwidth) ** 2)
-    M[abs((t - T)) >= bandwidth] = 0
-    return M
+    pass
 
 
 def ridge_regression(X, Y, c1=0.0, c2=0.0, offset=None, ix=None):
@@ -833,25 +667,7 @@ def ridge_regression(X, Y, c1=0.0, c2=0.0, offset=None, ix=None):
     beta_hat: numpy array
       the solution to the minimization problem. V = (X*X^T + (c1+c2)I)^{-1} X^T
     """
-    _, d = X.shape
-
-    if c1 > 0 or c2 > 0:
-        penalizer_matrix = (c1 + c2) * np.eye(d)
-        A = np.dot(X.T, X) + penalizer_matrix
-    else:
-        A = np.dot(X.T, X)
-
-    if offset is None or c2 == 0:
-        b = np.dot(X.T, Y)
-    else:
-        b = np.dot(X.T, Y) + c2 * offset
-
-    if ix is not None:
-        M = np.c_[X.T[:, ix], b]
-    else:
-        M = np.c_[X.T, b]
-    R = solve(A, M, assume_a="pos", check_finite=False)
-    return R[:, -1], R[:, :-1]
+    pass
 
 
 def _additive_estimate(events, timeline, _additive_f, _additive_var, reverse):
@@ -1068,12 +884,7 @@ def check_for_overlapping_intervals(df):
     # only useful for time varying coefs, after we've done
     # some index creation
     # so slow.
-    if not df.groupby(level=1).apply(lambda g: g.index.get_level_values(0).is_non_overlapping_monotonic).all():
-        raise ValueError(
-            "The dataset provided contains overlapping intervals. Check the start and stop col by id carefully. Try using this code snippet\
-to help find:\
->>> df.groupby(level=1).apply(lambda g: g.index.get_level_values(0).is_non_overlapping_monotonic)"
-        )
+    pass
 
 
 def check_positivity(array):
@@ -1239,66 +1050,7 @@ def to_episodic_format(df, duration_col, event_col, id_col=None, time_gaps=1) ->
     to_long_format
 
     """
-    df = df.copy()
-    df[duration_col] /= time_gaps
-    df = to_long_format(df, duration_col)
-
-    stop_col = "stop"
-    start_col = "start"
-
-    _, d = df.shape
-
-    if id_col is None:
-        id_col = "id"
-        df.index.rename(id_col, inplace=True)
-        df = df.reset_index()
-        d_dftv = d + 1
-    else:
-        d_dftv = d
-
-    # what dtype can I make it?
-    dtype_dftv = object if (df.dtypes == object).any() else float
-
-    # how many rows/cols do I need?
-    n_dftv = int(np.ceil(df[stop_col]).sum())
-
-    # allocate temporary numpy array to insert into
-    tv_array = np.empty((n_dftv, d_dftv), dtype=dtype_dftv)
-
-    special_columns = [stop_col, start_col, event_col]
-    non_special_columns = df.columns.difference(special_columns).tolist()
-
-    order_I_want = special_columns + non_special_columns
-
-    df = df[order_I_want]
-
-    position_counter = 0
-
-    for _, row in df.iterrows():
-        T, E = row[stop_col], row[event_col]
-        T_int = int(np.ceil(T))
-        values = np.tile(row.values, (T_int, 1))
-
-        # modify first column, which is the old duration col.
-        values[:, 0] = np.arange(1, T + 1, dtype=float)
-        values[-1, 0] = T
-
-        # modify second column.
-        values[:, 1] = np.arange(0, T, dtype=float)
-
-        # modify third column, which is the old event col
-        values[:, 2] = 0.0
-        values[-1, 2] = float(E)
-
-        tv_array[position_counter : position_counter + T_int, :] = values
-
-        position_counter += T_int
-
-    dftv = pd.DataFrame(tv_array, columns=df.columns)
-    dftv = dftv.astype(dtype=df.dtypes[non_special_columns + [event_col]].to_dict())
-    dftv[start_col] *= time_gaps
-    dftv[stop_col] *= time_gaps
-    return dftv
+    pass
 
 
 def to_long_format(df, duration_col) -> pd.DataFrame:
@@ -1406,58 +1158,13 @@ def add_covariate_to_timeline(
 
         If cumulative_sum, then redundant rows are not redundant.
         """
-        if cumulative_sum:
-            return cv
-        cols = cv.columns.difference([duration_col])
-        cv = cv.loc[(cv[cols].shift() != cv[cols]).any(axis=1)]
-        return cv
+        pass
 
     def transform_cv_to_long_format(cv):
-        return cv.rename(columns={duration_col: start_col})
+        pass
 
     def expand(df, cvs):
-        id_ = df.name
-        try:
-            cv = cvs.get_group(id_)
-        except KeyError:
-            return df
-
-        final_state = bool(df[event_col].iloc[-1])
-        final_stop_time = df[stop_col].iloc[-1]
-        df = df.drop([id_col, event_col, stop_col], axis=1).set_index(start_col)
-
-        # we subtract a small time because of 1) pandas slicing is _inclusive_, and 2) the degeneracy
-        # of the final row have instant time. See https://github.com/CamDavidsonPilon/lifelines/issues/768
-        EPSILON = 1e-8
-        cv = cv.drop([id_col], axis=1).set_index(start_col).loc[: final_stop_time - EPSILON]
-
-        if cumulative_sum:
-            cv = cv.cumsum()
-            cv = cv.add_prefix(cumulative_sum_prefix)
-
-        # How do I want to merge existing columns at the same time - could be
-        # new observations (update) or new treatment applied (sum).
-        # There may be more options in the future.
-        if not overwrite:
-            expanded_df = cv.combine(df, lambda s1, s2: s1 + s2, fill_value=0, overwrite=False)
-        elif overwrite:
-            expanded_df = cv.combine_first(df)
-
-        n = expanded_df.shape[0]
-        expanded_df = expanded_df.reset_index()
-        expanded_df[stop_col] = expanded_df[start_col].shift(-1)
-        expanded_df[id_col] = id_
-        expanded_df[event_col] = False
-        expanded_df.at[n - 1, event_col] = final_state
-        expanded_df.at[n - 1, stop_col] = final_stop_time
-
-        if add_enum:
-            expanded_df["enum"] = np.arange(1, n + 1)
-
-        if cumulative_sum:
-            expanded_df[cv.columns] = expanded_df[cv.columns].ffill().fillna(0)
-
-        return expanded_df.ffill()
+        pass
 
     if delay < 0:
         raise ValueError("delay parameter must be equal to or greater than 0")
@@ -1511,16 +1218,7 @@ def covariates_from_event_matrix(df, id_col) -> pd.DataFrame:
         long_form_df = add_covariate_to_timeline(long_form_df, cv, 'id', 'duration', 'e', cumulative_sum=True)
 
     """
-    df = df.set_index(id_col)
-    df = df.fillna(np.inf)
-    df = df.stack(future_stack=True).reset_index()
-    df.columns = [id_col, "event", "duration"]
-    df["_counter"] = 1
-    return (
-        df.pivot_table(index=[id_col, "duration"], columns="event", fill_value=0)["_counter"]
-        .reset_index()
-        .rename_axis(None, axis=1)
-    )
+    pass
 
 
 class StepSizer:
@@ -1595,9 +1293,7 @@ def _to_list(x: Any) -> List[Any]:
 
 
 def _to_tuple(x: Any) -> Tuple[Any, ...]:
-    if not isinstance(x, tuple):
-        return (x,)
-    return x
+    pass
 
 
 def _to_list_or_singleton(x: List[Any] | Any) -> List[Any] | Any:
@@ -1690,8 +1386,7 @@ class DataframeSlicer:
         return self.df[key].values
 
     def filter(self, ix) -> "DataframeSlicer":
-        ix = _to_1d_array(ix)
-        return DataframeSlicer(self.df[ix])
+        pass
 
     def groupby(self, *args, **kwargs):
         yield from ((name, DataframeSlicer(df_)) for (name, df_) in self.df.groupby(*args, **kwargs))
@@ -1764,92 +1459,11 @@ def find_best_parametric_model(
     tuple of fitted best_model and best_score
 
     """
-    from lifelines import (
-        WeibullFitter,
-        ExponentialFitter,
-        LogNormalFitter,
-        LogLogisticFitter,
-        PiecewiseExponentialFitter,
-        GeneralizedGammaFitter,
-        SplineFitter,
-    )
-
-    if additional_models is None:
-        additional_models = []
-
-    censoring_type = CensoringType(censoring_type)
-
-    evaluation_lookup = {"AIC": lambda model: model.AIC_, "BIC": lambda model: model.BIC_}
-
-    eval_ = evaluation_lookup[scoring_method]
-
-    if censoring_type != CensoringType.INTERVAL:
-        event_times = (event_times,)
-
-    n = event_times[0].shape
-
-    if event_observed is None:
-        if censoring_type == CensoringType.INTERVAL:
-            event_observed = event_times[0] == event_times[1]
-        else:
-            event_observed = np.ones(n, dtype=bool)
-
-    try:
-        observed_T = event_times[0][event_observed.astype(bool)]
-        knots1 = np.percentile(observed_T, 100 * np.linspace(0.05, 0.95, 3))
-        knots2 = np.percentile(observed_T, 100 * np.linspace(0.05, 0.95, 4))
-        knots3 = np.percentile(observed_T, 100 * np.linspace(0.05, 0.95, 5))
-    except:
-        observed_T = event_times[0]
-        knots1 = np.percentile(observed_T, 100 * np.linspace(0.05, 0.95, 3))
-        knots2 = np.percentile(observed_T, 100 * np.linspace(0.05, 0.95, 4))
-        knots3 = np.percentile(observed_T, 100 * np.linspace(0.05, 0.95, 5))
-
-    best_model = None
-    best_score = np.inf
-
-    for model in [
-        WeibullFitter(),
-        ExponentialFitter(),
-        LogNormalFitter(),
-        LogLogisticFitter(),
-        PiecewiseExponentialFitter(knots1[1:-1], label="PiecewiseExponentialFitter: 1 breakpoint"),
-        PiecewiseExponentialFitter(knots2[1:-1], label="PiecewiseExponentialFitter: 2 breakpoint"),
-        PiecewiseExponentialFitter(knots3[1:-1], label="PiecewiseExponentialFitter: 3 breakpoint"),
-        SplineFitter(knots1, label="SplineFitter: 1 internal knot"),
-        SplineFitter(knots2, label="SplineFitter: 2 internal knot"),
-        SplineFitter(knots3, label="SplineFitter: 3 internal knot"),
-    ] + additional_models:
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                getattr(model, "fit_" + censoring_type.value + "_censoring")(
-                    *event_times,
-                    event_observed=event_observed,
-                    weights=weights,
-                    entry=entry,
-                    alpha=alpha,
-                    ci_labels=ci_labels,
-                    timeline=timeline,
-                )
-            score_ = eval_(model)
-
-            if show_progress:
-                print(model._label, ", Score: %.2f" % score_)
-            if score_ < best_score:
-                best_score = score_
-                best_model = model
-
-        except ConvergenceError:
-            continue
-
-    return best_model, best_score
+    pass
 
 
 def quiet_log2(p):
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", r"divide by zero encountered in log2")
-        return np.log2(p)
+    pass
 
 
 class CovariateParameterMappings:
@@ -1949,19 +1563,11 @@ class CovariateParameterMappings:
         yield from self.mappings.keys()
 
     def _list_seed_transform(self, list_: List):
-        list_ = list_.copy()
-        if self.force_intercept:
-            list_.append(self.INTERCEPT_COL)
-        return list_
+        pass
 
     def _string_seed_transform(self, formula: str, df: pd.DataFrame):
         # user input a formula, hopefully
-        if self.force_intercept:
-            formula += "+ 1"
-
-        design_info = formulaic.ModelSpec.from_spec(formulaic.Formula(formula).get_model_matrix(df))
-
-        return design_info
+        pass
     
 class LinearAccumulator:
     """

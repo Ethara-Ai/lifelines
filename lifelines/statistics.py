@@ -86,14 +86,7 @@ class StatisticalResult:
           One of {'ascii', 'html', 'latex'}
 
         """
-        if style == "html":
-            return self._html_print(decimals=decimals, **kwargs)
-        elif style == "ascii":
-            return self._ascii_print(decimals=decimals, **kwargs)
-        elif style == "latex":
-            return self._latex_print(decimals=decimals, **kwargs)
-        else:
-            raise ValueError("style not available.")
+        pass
 
     def print_summary(self, decimals=2, style=None, **kwargs):
         """
@@ -110,45 +103,23 @@ class StatisticalResult:
             multiple outputs.
 
         """
-        if style is not None:
-            self._print_specific_style(style, decimals=decimals, **kwargs)
-        else:
-            try:
-                from IPython.display import HTML, display
-
-                display(HTML(self.to_html(decimals=decimals, **kwargs)))
-            except ImportError:
-                self._ascii_print(decimals=decimals, **kwargs)
+        pass
 
     def _html_print(self, decimals=2, **kwargs):
-        print(self.to_html(decimals, **kwargs))
+        pass
 
     def _latex_print(self, decimals=2, **kwargs):
-        print(self.to_latex(decimals, **kwargs))
+        pass
 
     def _ascii_print(self, decimals=2, **kwargs):
-        print(self.to_ascii(decimals, **kwargs))
+        pass
 
     def to_html(self, decimals=2, **kwargs):
-        extra_kwargs = dict(list(self._kwargs.items()) + list(kwargs.items()))
-        summary_df = self.summary
-
-        headers = []
-        for k, v in extra_kwargs.items():
-            headers.append((k, v))
-
-        header_df = pd.DataFrame.from_records(headers).set_index(0)
-        header_html = header_df.to_html(header=False, notebook=True, index_names=False)
-
-        summary_html = summary_df.to_html(float_format=format_floats(decimals), formatters={**{"p": format_p_value(decimals)}})
-
-        return header_html + summary_html
+        pass
 
     def to_latex(self, decimals=2, **kwargs):
         # This is using the new Style object in Pandas. Previously df.to_latex was giving a warning.
-        s = self.summary.style
-        s = s.format(precision=decimals)
-        return s.to_latex()
+        pass
 
     @property
     def summary(self):
@@ -160,17 +131,7 @@ class StatisticalResult:
             a DataFrame containing the test statistics and the p-value
 
         """
-        cols = ["test_statistic", "p"]
-
-        # test to see if self.names is a tuple
-        if self.name and isinstance(self.name[0], tuple):
-            index = pd.MultiIndex.from_tuples(self.name)
-        else:
-            index = self.name
-
-        df = pd.DataFrame(list(zip(self._test_statistic, self._p_value)), columns=cols, index=index).sort_index()
-        df["-log2(p)"] = -utils.quiet_log2(df["p"])
-        return df
+        pass
 
     def to_ascii(self, decimals=2, **kwargs):
         extra_kwargs = dict(list(self._kwargs.items()) + list(kwargs.items()))
@@ -204,10 +165,10 @@ class StatisticalResult:
         return StatisticalResult(p_values, test_statistics, name=names, **kwargs)
 
     def _repr_latex_(self):
-        return self.to_latex()
+        pass
 
     def _repr_html_(self):
-        return self.to_html()
+        pass
 
     def __repr__(self):
         return self.to_ascii()
@@ -270,21 +231,7 @@ def sample_size_necessary_under_cph(power, ratio_of_participants, p_exp, p_con, 
     --------
     power_under_cph
     """
-
-    def z(p):
-        return stats.norm.ppf(p)
-
-    m = (
-        1.0
-        / ratio_of_participants
-        * ((ratio_of_participants * postulated_hazard_ratio + 1.0) / (postulated_hazard_ratio - 1.0)) ** 2
-        * (z(1.0 - alpha / 2.0) + z(power)) ** 2
-    )
-
-    n_exp = m * ratio_of_participants / (ratio_of_participants * p_exp + p_con)
-    n_con = m / (ratio_of_participants * p_exp + p_con)
-
-    return int(np.ceil(n_exp)), int(np.ceil(n_con))
+    pass
 
 
 def power_under_cph(n_exp, n_con, p_exp, p_con, postulated_hazard_ratio, alpha=0.05) -> float:
@@ -329,15 +276,7 @@ def power_under_cph(n_exp, n_con, p_exp, p_con, postulated_hazard_ratio, alpha=0
     --------
     sample_size_necessary_under_cph
     """
-
-    def z(p):
-        return stats.norm.ppf(p)
-
-    m = n_exp * p_exp + n_con * p_con
-    k = float(n_exp) / float(n_con)
-    return stats.norm.cdf(
-        np.sqrt(k * m) * abs(postulated_hazard_ratio - 1) / (k * postulated_hazard_ratio + 1) - z(1 - alpha / 2.0)
-    )
+    pass
 
 
 def survival_difference_at_fixed_point_in_time_test(point_in_time, fitterA, fitterB, **result_kwargs) -> StatisticalResult:
@@ -401,44 +340,7 @@ def survival_difference_at_fixed_point_in_time_test(point_in_time, fitterA, fitt
     [1] Klein, J. P., Logan, B. , Harhoff, M. and Andersen, P. K. (2007), Analyzing survival curves at a fixed point in time. Statist. Med., 26: 4505-4519. doi:10.1002/sim.2864
 
     """
-    if type(fitterB) != type(fitterA):
-        warnings.warn(
-            "This test compares survival functions, but your fitters are estimating the survival functions differently. This means that this test is also testing the different ways to estimate the survival function and will be unreliable.",
-            UserWarning,
-        )
-
-    log = np.log
-    clog = lambda s: log(-log(s))
-
-    sA_t = fitterA.predict(point_in_time)
-    sB_t = fitterB.predict(point_in_time)
-
-    from lifelines.fitters import NonParametricUnivariateFitter, ParametricUnivariateFitter
-
-    if isinstance(fitterA, NonParametricUnivariateFitter):
-        sigma_sqA = interpolate_at_times_and_return_pandas(fitterA._cumulative_sq_, point_in_time)
-    elif isinstance(fitterA, ParametricUnivariateFitter):
-        sigma_sqA = fitterA._compute_variance_of_transform(fitterA._survival_function, [point_in_time]).squeeze()
-
-    if isinstance(fitterB, NonParametricUnivariateFitter):
-        sigma_sqB = interpolate_at_times_and_return_pandas(fitterB._cumulative_sq_, point_in_time)
-    elif isinstance(fitterB, ParametricUnivariateFitter):
-        sigma_sqB = fitterB._compute_variance_of_transform(fitterB._survival_function, [point_in_time]).squeeze()
-
-    X = (clog(sA_t) - clog(sB_t)) ** 2 / (sigma_sqA / log(sA_t) ** 2 + sigma_sqB / log(sB_t) ** 2)
-    p_value = _chisq_test_p_value(X, 1)
-
-    return StatisticalResult(
-        p_value,
-        X,
-        null_distribution="chi squared",
-        degrees_of_freedom=1,
-        point_in_time=point_in_time,
-        test_name="survival_difference_at_fixed_point_in_time_test",
-        fitterA=fitterA,
-        fitterB=fitterB,
-        **result_kwargs
-    )
+    pass
 
 
 def logrank_test(
@@ -563,23 +465,7 @@ def logrank_test(
     pairwise_logrank_test
     survival_difference_at_fixed_point_in_time_test
     """
-    event_times_A, event_times_B = (np.array(durations_A), np.array(durations_B))
-    if event_observed_A is None:
-        event_observed_A = np.ones(event_times_A.shape[0])
-    if event_observed_B is None:
-        event_observed_B = np.ones(event_times_B.shape[0])
-    if weights_A is None:
-        weights_A = np.ones(event_times_A.shape[0])
-    if weights_B is None:
-        weights_B = np.ones(event_times_B.shape[0])
-
-    event_times = np.r_[event_times_A, event_times_B]
-    groups = np.r_[np.zeros(event_times_A.shape[0], dtype=int), np.ones(event_times_B.shape[0], dtype=int)]
-    event_observed = np.r_[event_observed_A, event_observed_B]
-    weights = np.r_[weights_A, weights_B]
-    return multivariate_logrank_test(
-        event_times, groups, event_observed, t_0=t_0, weights=weights, test_name="logrank_test", weightings=weightings, **kwargs
-    )
+    pass
 
 
 def pairwise_logrank_test(
@@ -636,40 +522,7 @@ def pairwise_logrank_test(
     multivariate_logrank_test
     logrank_test
     """
-
-    if event_observed is None:
-        event_observed = np.ones((event_durations.shape[0], 1))
-
-    n = np.max(np.asarray(event_durations).shape)
-
-    groups, event_durations, event_observed = map(lambda x: np.asarray(x).reshape(n), [groups, event_durations, event_observed])
-
-    if not (n == event_durations.shape[0] == event_observed.shape[0]):
-        raise ValueError("inputs must be of the same length.")
-
-    groups, event_durations, event_observed = pd.Series(groups), pd.Series(event_durations), pd.Series(event_observed)
-
-    unique_groups = np.unique(groups)
-
-    n_unique_groups = unique_groups.shape[0]
-
-    result = StatisticalResult([], [], [], test_name="pairwise_logrank_test")
-
-    for i1, i2 in combinations(np.arange(n_unique_groups), 2):
-        g1, g2 = unique_groups[[i1, i2]]
-        ix1, ix2 = (groups == g1), (groups == g2)
-        result += logrank_test(
-            event_durations.loc[ix1],
-            event_durations.loc[ix2],
-            event_observed.loc[ix1],
-            event_observed.loc[ix2],
-            t_0=t_0,
-            name=[(g1, g2)],
-            weightings=weightings,
-            **kwargs
-        )
-
-    return result
+    pass
 
 
 def difference_of_restricted_mean_survival_time_test(model1, model2, t):
@@ -764,95 +617,11 @@ def multivariate_logrank_test(
     pairwise_logrank_test
     logrank_test
     """
-    kwargs.setdefault("test_name", "multivariate_logrank_test")
-
-    event_durations, groups = np.asarray(event_durations), np.asarray(groups)
-
-    if event_observed is None:
-        event_observed = np.ones((event_durations.shape[0], 1))
-    else:
-        event_observed = np.asarray(event_observed)
-
-    n = np.max(event_durations.shape)
-    assert n == np.max(event_durations.shape) == np.max(event_observed.shape), "inputs must be of the same length."
-    groups, event_durations, event_observed = map(
-        lambda x: pd.Series(np.asarray(x).reshape(n)), [groups, event_durations, event_observed]
-    )
-
-    # censor all subjects that are beyond the specified t_0, see #1300
-    if int(t_0) != -1:
-        event_observed[event_durations > t_0] = 0
-
-    unique_groups, rm, obs, _ = group_survival_table_from_events(groups, event_durations, event_observed, weights=weights)
-    n_groups = unique_groups.shape[0]
-
-    # compute the factors needed
-    n_ij = rm.sum(0).values - rm.cumsum(0).shift(1).fillna(0)
-    d_i = obs.sum(1)
-    n_i = rm.values.sum() - rm.sum(1).cumsum().shift(1).fillna(0)
-    ev_i = n_ij.mul(d_i / n_i, axis="index")
-
-    # compute weightings for log-rank alternatives
-    if weightings is None:
-        w_i = np.ones(d_i.shape[0])
-    elif weightings == "wilcoxon":
-        kwargs["test_name"] = kwargs["test_name"].replace("logrank", "Wilcoxon")
-        w_i = n_i
-    elif weightings == "tarone-ware":
-        kwargs["test_name"] = kwargs["test_name"].replace("logrank", "Tarone-Ware")
-        w_i = np.sqrt(n_i)
-    elif weightings == "peto":
-        kwargs["test_name"] = kwargs["test_name"].replace("logrank", "Peto")
-        w_i = np.cumprod(1.0 - (ev_i.sum(1)) / (n_i + 1))  # Peto-Peto's modified survival estimates.
-    elif weightings == "fleming-harrington":
-        if "p" in kwargs:
-            p = kwargs["p"]
-            if p < 0:
-                raise ValueError("p must be non-negative.")
-        else:
-            raise ValueError("Must provide keyword argument p for Flemington-Harrington test statistic")
-        if "q" in kwargs:
-            q = kwargs["q"]
-            if q < 0:
-                raise ValueError("q must be non-negative.")
-        else:
-            raise ValueError("Must provide keyword argument q for Flemington-Harrington test statistic")
-        kwargs["test_name"] = kwargs["test_name"].replace("logrank", "Flemington-Harrington")
-        kmf = KaplanMeierFitter().fit(event_durations, event_observed=event_observed)
-        s = kmf.survival_function_.to_numpy().flatten()[:-1]  # Left-continuous Kaplan-Meier survival estimate.
-        w_i = np.power(s, p) * np.power(1.0 - s, q)
-    else:
-        raise ValueError("Invalid value for weightings.")
-
-    # apply weights to observed and expected
-    N_j = obs.mul(w_i, axis=0).sum(0).values
-    ev = ev_i.mul(w_i, axis=0).sum(0)
-
-    # vector of observed minus expected
-    Z_j = N_j - ev
-
-    assert abs(Z_j.sum()) < 10e-8, "Sum is not zero."  # this should move to a test eventually.
-
-    # compute covariance matrix
-    factor = (((n_i - d_i) / (n_i - 1)).replace([np.inf, np.nan], 1)) * d_i / n_i**2
-    n_ij["_"] = n_i.values
-    V_ = (n_ij.mul(w_i, axis=0)).mul(np.sqrt(factor), axis="index").fillna(0)  # weighted V_
-    V = -np.dot(V_.T, V_)
-    ix = np.arange(n_groups)
-    V[ix, ix] = V[ix, ix] - V[-1, ix]
-    V = V[:-1, :-1]
-
-    # take the first n-1 groups
-    U = Z_j.iloc[:-1] @ np.linalg.pinv(V[:-1, :-1]) @ Z_j.iloc[:-1]  # Z.T*inv(V)*Z
-
-    # compute the p-values and tests
-    p_value = _chisq_test_p_value(U, n_groups - 1)
-    return StatisticalResult(p_value, U, t_0=t_0, null_distribution="chi squared", degrees_of_freedom=n_groups - 1, **kwargs)
+    pass
 
 
 def _chisq_test_p_value(U, degrees_freedom) -> float:
-    p_value = stats.chi2.sf(U, degrees_freedom)
-    return p_value
+    pass
 
 
 class TimeTransformers:
@@ -866,12 +635,10 @@ class TimeTransformers:
     }
 
     def get(self, key_or_callable):
-        return self.TIME_TRANSFOMERS.get(key_or_callable, key_or_callable)
+        pass
 
     def iter(self, keys):
-        for key, item in self.TIME_TRANSFOMERS.items():
-            if key in keys:
-                yield key, item
+        pass
 
 
 def proportional_hazard_test(
@@ -908,67 +675,4 @@ def proportional_hazard_test(
      - https://github.com/therneau/survival/commit/5da455de4f16fbed7f867b1fc5b15f2157a132cd#diff-c784cc3eeb38f0a6227988a30f9c0730R36
 
     """
-    if "transform" in kwargs:
-        warnings.warn("Found 'transform' keyword being set. Did you mean to set 'time_transform' instead?", UserWarning)
-
-    events, durations, weights = fitted_cox_model.event_observed, fitted_cox_model.durations, fitted_cox_model.weights
-    n_deaths = events.sum()
-
-    if precomputed_residuals is None:
-        scaled_resids = fitted_cox_model.compute_residuals(training_df, kind="scaled_schoenfeld")
-    else:
-        scaled_resids = precomputed_residuals
-
-    def compute_statistic(times, resids, n_deaths):
-        demeaned_times = times - times.mean()
-        T = (demeaned_times.values[:, None] * resids.values).sum(0) ** 2 / (
-            n_deaths * (fitted_cox_model.standard_errors_**2) * (demeaned_times**2).sum()
-        )
-        return T
-
-    if time_transform == "all":
-        time_transform = list(TimeTransformers.TIME_TRANSFOMERS.keys())
-
-    if isinstance(time_transform, list):
-
-        result = StatisticalResult([], [], [])
-
-        # yuck
-        for transform_name, transform in ((_, TimeTransformers().get(_)) for _ in time_transform):
-            times = transform(durations, events, weights)[events.values]
-            T = compute_statistic(times, scaled_resids, n_deaths)
-            p_values = utils._to_1d_array([_chisq_test_p_value(t, 1) for t in T])
-            result += StatisticalResult(
-                p_values,
-                T,
-                name=[(c, transform_name) for c in fitted_cox_model.params_.index],
-                test_name="proportional_hazard_test",
-                null_distribution="chi squared",
-                degrees_of_freedom=1,
-                model=str(fitted_cox_model),
-                **kwargs
-            )
-
-    else:
-        time_transformer = TimeTransformers().get(time_transform)
-        assert callable(
-            time_transformer
-        ), "time_transform must be a callable function, or a string: {'rank', 'km', 'identity', 'log'}."
-
-        times = time_transformer(durations, events, weights)[events.values]
-
-        T = compute_statistic(times, scaled_resids, n_deaths)
-
-        p_values = utils._to_1d_array([_chisq_test_p_value(t, 1) for t in T])
-        result = StatisticalResult(
-            p_values,
-            T,
-            name=fitted_cox_model.params_.index.tolist(),
-            test_name="proportional_hazard_test",
-            time_transform=time_transform,
-            null_distribution="chi squared",
-            degrees_of_freedom=1,
-            model=str(fitted_cox_model),
-            **kwargs
-        )
-    return result
+    pass

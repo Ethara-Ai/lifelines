@@ -26,41 +26,15 @@ def _iloc(x, i):
     Returns the item at index i or items at indices i from x,
     where x is a numpy array or pd.Series.
     """
-    try:
-        return x.iloc[i]
-    except AttributeError:
-        return x[i]
+    pass
 
 
 def get_distribution_name_of_lifelines_model(model):
-    return model._class_name.replace("Fitter", "").replace("AFT", "").lower()
+    pass
 
 
 def create_scipy_stats_model_from_lifelines_model(model):
-    from lifelines.fitters import KnownModelParametricUnivariateFitter
-
-    is_univariate_model = isinstance(model, KnownModelParametricUnivariateFitter)
-    dist = get_distribution_name_of_lifelines_model(model)
-
-    if not (is_univariate_model):
-        raise TypeError(
-            "Cannot use qq-plot with this model. See notes here: https://lifelines.readthedocs.io/en/latest/Examples.html?highlight=qq_plot#selecting-a-parametric-model-using-qq-plots"
-        )
-    if dist == "weibull":
-        scipy_dist = "weibull_min"
-        sparams = (model.rho_, 0, model.lambda_)
-    elif dist == "lognormal":
-        scipy_dist = "lognorm"
-        sparams = (model.sigma_, 0, np.exp(model.mu_))
-    elif dist == "loglogistic":
-        scipy_dist = "fisk"
-        sparams = (model.beta_, 0, model.alpha_)
-    elif dist == "exponential":
-        scipy_dist = "expon"
-        sparams = (0, model.lambda_)
-    else:
-        raise NotImplementedError("Distribution not implemented in SciPy")
-    return getattr(stats, scipy_dist)(*sparams)
+    pass
 
 
 def cdf_plot(model, timeline=None, ax=None, **plot_kwargs):
@@ -74,51 +48,7 @@ def cdf_plot(model, timeline=None, ax=None, **plot_kwargs):
     ax: matplotlib axis
 
     """
-    from lifelines import KaplanMeierFitter
-    from matplotlib import pyplot as plt
-
-    if ax is None:
-        ax = plt.gca()
-    if timeline is None:
-        timeline = model.timeline
-    COL_EMP = "empirical CDF"
-
-    if CensoringType.is_left_censoring(model):
-        empirical_kmf = KaplanMeierFitter().fit_left_censoring(
-            model.durations,
-            model.event_observed,
-            label=COL_EMP,
-            timeline=timeline,
-            weights=model.weights,
-            entry=model.entry,
-        )
-    elif CensoringType.is_right_censoring(model):
-        empirical_kmf = KaplanMeierFitter().fit_right_censoring(
-            model.durations,
-            model.event_observed,
-            label=COL_EMP,
-            timeline=timeline,
-            weights=model.weights,
-            entry=model.entry,
-        )
-    elif CensoringType.is_interval_censoring(model):
-        empirical_kmf = KaplanMeierFitter().fit_interval_censoring(
-            model.lower_bound,
-            model.upper_bound,
-            label=COL_EMP,
-            timeline=timeline,
-            weights=model.weights,
-            entry=model.entry,
-        )
-    empirical_kmf.plot_cumulative_density(ax=ax, **plot_kwargs)
-
-    dist = get_distribution_name_of_lifelines_model(model)
-    dist_object = create_scipy_stats_model_from_lifelines_model(model)
-    ax.plot(
-        timeline, dist_object.cdf(timeline), label="fitted %s" % dist, **plot_kwargs
-    )
-    ax.legend()
-    return ax
+    pass
 
 
 def rmst_plot(model, model2=None, t=np.inf, ax=None, text_position=None, **plot_kwargs):
@@ -169,72 +99,7 @@ def rmst_plot(model, model2=None, t=np.inf, ax=None, text_position=None, **plot_
 
 
     """
-    from lifelines.utils import restricted_mean_survival_time
-    from matplotlib import pyplot as plt
-
-    if ax is None:
-        ax = plt.gca()
-    rmst = restricted_mean_survival_time(model, t=t)
-    c = ax._get_lines.get_next_color()
-    model.plot_survival_function(ax=ax, color=c, ci_show=False, **plot_kwargs)
-
-    if text_position is None:
-        text_position = (np.percentile(model.timeline, 10), 0.15)
-    if model2 is not None:
-        c2 = ax._get_lines.get_next_color()
-        rmst2 = restricted_mean_survival_time(model2, t=t)
-        model2.plot_survival_function(ax=ax, color=c2, ci_show=False, **plot_kwargs)
-        timeline = np.unique(model.timeline.tolist() + model2.timeline.tolist() + [t])
-        predict1 = model.predict(timeline).loc[:t]
-        predict2 = model2.predict(timeline).loc[:t]
-        # positive
-        ax.fill_between(
-            timeline[timeline <= t],
-            predict1,
-            predict2,
-            where=predict1 > predict2,
-            step="post",
-            facecolor="w",
-            hatch="|",
-            edgecolor="grey",
-        )
-
-        # negative
-        ax.fill_between(
-            timeline[timeline <= t],
-            predict1,
-            predict2,
-            where=predict1 < predict2,
-            step="post",
-            hatch="-",
-            facecolor="w",
-            edgecolor="grey",
-        )
-
-        ax.text(
-            text_position[0],
-            text_position[1],
-            "RMST(%s) -\n   RMST(%s)=%.3f"
-            % (model._label, model2._label, rmst - rmst2),
-        )  # dynamically pick this.
-    else:
-        rmst = restricted_mean_survival_time(model, t=t)
-        sf_exp_at_limit = (
-            model.predict(np.append(model.timeline, t)).sort_index().loc[:t]
-        )
-        ax.fill_between(
-            sf_exp_at_limit.index,
-            sf_exp_at_limit.values,
-            step="post",
-            color=c,
-            alpha=0.25,
-        )
-        ax.text(
-            text_position[0], text_position[1], "RMST=%.3f" % rmst
-        )  # dynamically pick this.
-    ax.axvline(t, ls="--", color="k")
-    ax.set_ylim(0, 1)
-    return ax
+    pass
 
 
 def qq_plot(model, ax=None, scatter_color="k", **plot_kwargs):
@@ -271,64 +136,7 @@ def qq_plot(model, ax=None, scatter_color="k", **plot_kwargs):
     The interval censoring case uses the mean between the upper and lower bounds.
 
     """
-    from lifelines.utils import qth_survival_times
-    from lifelines import KaplanMeierFitter
-    from matplotlib import pyplot as plt
-
-    if ax is None:
-        ax = plt.gca()
-    dist = get_distribution_name_of_lifelines_model(model)
-    dist_object = create_scipy_stats_model_from_lifelines_model(model)
-
-    COL_EMP = "empirical quantiles"
-    COL_THEO = "fitted %s quantiles" % dist
-
-    if CensoringType.is_left_censoring(model):
-        kmf = KaplanMeierFitter().fit_left_censoring(
-            model.durations,
-            model.event_observed,
-            label=COL_EMP,
-            weights=model.weights,
-            entry=model.entry,
-        )
-        sf, cdf = kmf.survival_function_[COL_EMP], kmf.cumulative_density_[COL_EMP]
-    elif CensoringType.is_right_censoring(model):
-        kmf = KaplanMeierFitter().fit_right_censoring(
-            model.durations,
-            model.event_observed,
-            label=COL_EMP,
-            weights=model.weights,
-            entry=model.entry,
-        )
-        sf, cdf = kmf.survival_function_[COL_EMP], kmf.cumulative_density_[COL_EMP]
-    elif CensoringType.is_interval_censoring(model):
-        kmf = KaplanMeierFitter().fit_interval_censoring(
-            model.lower_bound,
-            model.upper_bound,
-            label=COL_EMP,
-            weights=model.weights,
-            entry=model.entry,
-        )
-        sf, cdf = (
-            kmf.survival_function_.mean(1),
-            kmf.cumulative_density_[COL_EMP + "_lower"],
-        )
-    q = np.unique(cdf.values)
-
-    quantiles = qth_survival_times(1 - q, sf)
-    quantiles[COL_THEO] = dist_object.ppf(q)
-    quantiles = quantiles.replace([-np.inf, 0, np.inf], np.nan).dropna()
-
-    max_, min_ = quantiles[COL_EMP].max(), quantiles[COL_EMP].min()
-
-    quantiles.plot.scatter(
-        COL_THEO, COL_EMP, c="none", edgecolor=scatter_color, lw=0.5, ax=ax
-    )
-    ax.plot([min_, max_], [min_, max_], c="k", ls=":", lw=1.0)
-    ax.set_ylim(min_, max_)
-    ax.set_xlim(min_, max_)
-
-    return ax
+    pass
 
 
 def is_latex_enabled():
@@ -336,9 +144,7 @@ def is_latex_enabled():
     Returns True if LaTeX is enabled in matplotlib's rcParams,
     False otherwise
     """
-    import matplotlib as mpl
-
-    return mpl.rcParams["text.usetex"]
+    pass
 
 
 def remove_spines(ax, sides):
@@ -353,9 +159,7 @@ def remove_spines(ax, sides):
     removespines(ax, ['top'])
     removespines(ax, ['top', 'bottom', 'right', 'left'])
     """
-    for side in sides:
-        ax.spines[side].set_visible(False)
-    return ax
+    pass
 
 
 def move_spines(ax, sides, dists):
@@ -370,9 +174,7 @@ def move_spines(ax, sides, dists):
     Example:
     move_spines(ax, sides=['left', 'bottom'], dists=[-0.02, 0.1])
     """
-    for side, dist in zip(sides, dists):
-        ax.spines[side].set_position(("axes", dist))
-    return ax
+    pass
 
 
 def remove_ticks(ax, x=False, y=False):
@@ -388,11 +190,7 @@ def remove_ticks(ax, x=False, y=False):
     removeticks(ax, x=True)
     removeticks(ax, x=True, y=True)
     """
-    if x:
-        ax.xaxis.set_ticks_position("none")
-    if y:
-        ax.yaxis.set_ticks_position("none")
-    return ax
+    pass
 
 
 def add_at_risk_counts(
@@ -474,150 +272,7 @@ def add_at_risk_counts(
      Morris TP, Jarvis CI, Cragg W, et al. Proposals on Kaplan–Meier plots in medical research and a survey of stakeholder views: KMunicate. BMJ Open 2019;9:e030215. doi:10.1136/bmjopen-2019-030215
 
     """
-    from matplotlib import pyplot as plt
-
-    if ax is None:
-        ax = plt.gca()
-    fig = kwargs.pop("fig", None)
-    if fig is None:
-        fig = plt.gcf()
-    if labels is None:
-        labels = [f._label for f in fitters]
-    elif labels is False:
-        labels = [None] * len(fitters)
-    if rows_to_show is None:
-        rows_to_show = ["At risk", "Censored", "Events"]
-    else:
-        assert all(
-            row in ["At risk", "Censored", "Events"] for row in rows_to_show
-        ), 'must be one of ["At risk", "Censored", "Events"]'
-    n_rows = len(rows_to_show)
-
-    # Create another axes where we can put size ticks
-    ax2 = plt.twiny(ax=ax)
-    # Move the ticks below existing axes
-    # Appropriate length scaled for 6 inches. Adjust for figure size.
-    ax_height = (
-        ax.get_position().y1 - ax.get_position().y0
-    ) * fig.get_figheight()  # axis height
-    ax2_ypos = ypos / ax_height
-
-    move_spines(ax2, ["bottom"], [ax2_ypos])
-    # Hide all fluff
-    remove_spines(ax2, ["top", "right", "bottom", "left"])
-    # Set ticks and labels on bottom
-    ax2.xaxis.tick_bottom()
-    # Set limit
-    min_time, max_time = ax.get_xlim()
-    ax2.set_xlim(min_time, max_time)
-    # Set ticks to kwarg or visible ticks
-    if xticks is None:
-        xticks = [xtick for xtick in ax.get_xticks() if min_time <= xtick <= max_time]
-    ax2.set_xticks(xticks)
-    # Remove ticks, need to do this AFTER moving the ticks
-    remove_ticks(ax2, x=True, y=True)
-
-    ticklabels = []
-
-    for tick in ax2.get_xticks():
-        lbl = ""
-
-        # Get counts at tick
-        counts = []
-        for f in fitters:
-            # this is a messy:
-            # a) to align with R (and intuition), we do a subtraction off the at_risk column
-            # b) we group by the tick intervals
-            # c) we want to start at 0, so we give it it's own interval
-            if at_risk_count_from_start_of_period:
-                event_table_slice = f.event_table.assign(at_risk=lambda x: x.at_risk)
-            else:
-                event_table_slice = f.event_table.assign(
-                    at_risk=lambda x: x.at_risk - x.removed
-                )
-            if not event_table_slice.loc[:tick].empty:
-                event_table_slice = (
-                    event_table_slice.loc[:tick, ["at_risk", "censored", "observed"]]
-                    .agg(
-                        {
-                            # `Series.tail(1).values` is a 1D array of length 1. In NumPy>=2.4,
-                            # `int(np.array([1]))` raises `TypeError: only 0-dimensional arrays can be converted to Python scalars`.
-                            # Extract a Python scalar for compatibility.
-                            "at_risk": lambda x: x.tail(1).values.item(),
-                            "censored": "sum",
-                            "observed": "sum",
-                        }
-                    )  # see #1385
-                    .rename(
-                        {
-                            "at_risk": "At risk",
-                            "censored": "Censored",
-                            "observed": "Events",
-                        }
-                    )
-                    .fillna(0)
-                )
-                counts.extend([int(np.asarray(c).item()) for c in event_table_slice.loc[rows_to_show]])
-            else:
-                counts.extend([0 for _ in range(n_rows)])
-        if n_rows > 1:
-            if tick == ax2.get_xticks()[0]:
-                max_length = len(str(max(counts)))
-                for i, c in enumerate(counts):
-                    if i % n_rows == 0:
-                        if is_latex_enabled():
-                            lbl += (
-                                ("\n" if i > 0 else "")
-                                + r"\textbf{%s}" % labels[int(i / n_rows)]
-                                + "\n"
-                            )
-                        else:
-                            lbl += (
-                                ("\n" if i > 0 else "")
-                                + r"%s" % labels[int(i / n_rows)]
-                                + "\n"
-                            )
-                    l = rows_to_show[i % n_rows]
-                    s = (
-                        "{}".format(l.rjust(10, " "))
-                        + (" " * (max_length - len(str(c)) + 3))
-                        + "{{:>{}d}}\n".format(max_length)
-                    )
-
-                    lbl += s.format(c)
-            else:
-                # Create tick label
-                lbl += ""
-                for i, c in enumerate(counts):
-                    if i % n_rows == 0 and i > 0:
-                        lbl += "\n\n"
-                    s = "\n{}"
-                    lbl += s.format(c)
-        else:
-            # if only one row to show, show in "condensed" version
-            if tick == ax2.get_xticks()[0]:
-                max_length = len(str(max(counts)))
-
-                lbl += rows_to_show[0] + "\n"
-
-                for i, c in enumerate(counts):
-                    s = (
-                        "{}".format(labels[i].rjust(10, " "))
-                        + (" " * (max_length - len(str(c)) + 3))
-                        + "{{:>{}d}}\n".format(max_length)
-                    )
-                    lbl += s.format(c)
-            else:
-                # Create tick label
-                lbl += ""
-                for i, c in enumerate(counts):
-                    s = "\n{}"
-                    lbl += s.format(c)
-        ticklabels.append(lbl)
-    # Align labels to the right so numbers can be compared easily
-    ax2.set_xticklabels(ticklabels, ha="right", **kwargs)
-
-    return ax
+    pass
 
 
 def plot_interval_censored_lifetimes(
@@ -667,54 +322,7 @@ def plot_interval_censored_lifetimes(
         df = pd.DataFrame({'lb':[20,15,30, 10, 20, 30], 'ub':[25, 15, np.infty, 20, 20, np.infty]})
         ax = plot_interval_censored_lifetimes(lower_bound=df['lb'], upper_bound=df['ub'])
     """
-    from matplotlib import pyplot as plt
-
-    if ax is None:
-        ax = plt.gca()
-    # If lower_bounds is pd.Series with non-default index, then use index values as y-axis labels.
-    label_plot_bars = (
-        type(lower_bound) is pd.Series and type(lower_bound.index) is not pd.RangeIndex
-    )
-
-    N = lower_bound.shape[0]
-    if N > 25:
-        warnings.warn(
-            "For less visual clutter, you may want to subsample to less than 25 individuals."
-        )
-    assert upper_bound.shape[0] == N
-
-    if sort_by_lower_bound:
-        ix = np.argsort(lower_bound, 0)
-        upper_bound = _iloc(upper_bound, ix)
-        lower_bound = _iloc(lower_bound, ix)
-        if entry is not None:
-            entry = _iloc(entry, ix)
-    if entry is None:
-        entry = np.zeros(N)
-    for i in range(N):
-        if np.isposinf(_iloc(upper_bound, i)):
-            c = event_right_censored_color
-            ax.hlines(i, _iloc(entry, i), _iloc(lower_bound, i), color=c, lw=1.5)
-        else:
-            c = event_observed_color
-            ax.hlines(i, _iloc(entry, i), _iloc(upper_bound, i), color=c, lw=1.5)
-            if _iloc(lower_bound, i) == _iloc(upper_bound, i):
-                ax.scatter(_iloc(lower_bound, i), i, color=c, marker="o", s=13)
-            else:
-                ax.scatter(_iloc(lower_bound, i), i, color=c, marker=">", s=13)
-                ax.scatter(_iloc(upper_bound, i), i, color=c, marker="<", s=13)
-        if left_truncated:
-            ax.hlines(i, 0, _iloc(entry, i), color=c, lw=1.0, linestyle="--")
-    if label_plot_bars:
-        ax.set_yticks(range(0, N))
-        ax.set_yticklabels(lower_bound.index)
-    else:
-        from matplotlib.ticker import MaxNLocator
-
-        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-    ax.set_xlim(0)
-    ax.set_ylim(-0.5, N)
-    return ax
+    pass
 
 
 def plot_lifetimes(
@@ -762,80 +370,23 @@ def plot_lifetimes(
         ax = plot_lifetimes(T.loc[:50], event_observed=E.loc[:50])
 
     """
-    from matplotlib import pyplot as plt
-
-    if ax is None:
-        ax = plt.gca()
-    # If durations is pd.Series with non-default index, then use index values as y-axis labels.
-    label_plot_bars = (
-        type(durations) is pd.Series and type(durations.index) is not pd.RangeIndex
-    )
-
-    N = durations.shape[0]
-    if N > 25:
-        warnings.warn(
-            "For less visual clutter, you may want to subsample to less than 25 individuals."
-        )
-    if event_observed is None:
-        event_observed = np.ones(N, dtype=bool)
-    if entry is None:
-        entry = np.zeros(N)
-    assert durations.shape[0] == N
-    assert event_observed.shape[0] == N
-
-    if sort_by_duration:
-        # order by length of lifetimes;
-        ix = np.argsort(entry + durations, 0)
-        durations = _iloc(durations, ix)
-        event_observed = _iloc(event_observed, ix)
-        entry = _iloc(entry, ix)
-    for i in range(N):
-        c = event_observed_color if _iloc(event_observed, i) else event_censored_color
-        ax.hlines(i, _iloc(entry, i), _iloc(durations, i), color=c, lw=1.5)
-        if left_truncated:
-            ax.hlines(i, 0, _iloc(entry, i), color=c, lw=1.0, linestyle="--")
-        m = "" if not _iloc(event_observed, i) else "o"
-        ax.scatter(_iloc(durations, i), i, color=c, marker=m, s=13)
-    if label_plot_bars:
-        ax.set_yticks(range(0, N))
-        ax.set_yticklabels(durations.index)
-    else:
-        from matplotlib.ticker import MaxNLocator
-
-        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-    ax.set_xlim(0)
-    ax.set_ylim(-0.5, N)
-    return ax
+    pass
 
 
 def set_kwargs_color(kwargs):
-    kwargs["color"] = coalesce(
-        kwargs.pop("c", None),
-        kwargs.pop("color", None),
-        kwargs["ax"]._get_lines.get_next_color(),
-    )
+    pass
 
 
 def set_kwargs_drawstyle(kwargs, default="steps-post"):
-    kwargs["drawstyle"] = kwargs.get("drawstyle", default)
+    pass
 
 
 def set_kwargs_label(kwargs, cls):
-    kwargs["label"] = kwargs.get("label", cls._label)
+    pass
 
 
 def create_dataframe_slicer(iloc, loc, timeline):
-    if (loc is not None) and (iloc is not None):
-        raise ValueError("Cannot set both loc and iloc in call to .plot().")
-    user_did_not_specify_certain_indexes = (iloc is None) and (loc is None)
-    user_submitted_slice = (
-        slice(timeline.min(), timeline.max())
-        if user_did_not_specify_certain_indexes
-        else coalesce(loc, iloc)
-    )
-
-    get_method = "iloc" if iloc is not None else "loc"
-    return lambda df: getattr(df, get_method)[user_submitted_slice]
+    pass
 
 
 def loglogs_plot(
@@ -844,42 +395,7 @@ def loglogs_plot(
     """
     Specifies a plot of the log(-log(SV)) versus log(time) where SV is the estimated survival function.
     """
-    from matplotlib import pyplot as plt
-
-    def loglog(s):
-        return np.log(-np.log(s))
-
-    if (loc is not None) and (iloc is not None):
-        raise ValueError("Cannot set both loc and iloc in call to .plot().")
-    if censor_styles is None:
-        censor_styles = {}
-    if ax is None:
-        ax = plt.gca()
-    kwargs["ax"] = ax
-    set_kwargs_color(kwargs)
-    set_kwargs_drawstyle(kwargs)
-
-    dataframe_slicer = create_dataframe_slicer(iloc, loc, cls.timeline)
-
-    # plot censors
-    colour = kwargs["color"]
-
-    if show_censors and cls.event_table["censored"].sum() > 0:
-        cs = {"marker": "|", "ms": 12, "mew": 1}
-        cs.update(censor_styles)
-        times = dataframe_slicer(
-            cls.event_table.loc[(cls.event_table["censored"] > 0)]
-        ).index.values.astype(float)
-        v = cls.predict(times)
-        ax.plot(np.log(times), loglog(v), linestyle="None", color=colour, **cs)
-    # plot estimate
-    sliced_estimates = dataframe_slicer(loglog(cls.survival_function_))
-    sliced_estimates["log(timeline)"] = np.log(sliced_estimates.index)
-    sliced_estimates.plot(x="log(timeline)", **kwargs)
-    ax.set_xlabel("log(timeline)")
-    ax.set_ylabel("log(-log(survival_function_))")
-
-    return ax
+    pass
 
 
 def _plot_estimate(
@@ -947,88 +463,7 @@ def _plot_estimate(
     ax:
         a pyplot axis object
     """
-    from matplotlib import pyplot as plt
-
-    if ci_force_lines:
-        warnings.warn(
-            "ci_force_lines is deprecated. Use ci_only_lines instead (no functional difference, only a name change).",
-            DeprecationWarning,
-        )
-        ci_only_lines = ci_force_lines
-    if "point_in_time" in kwargs:  # marker for given point
-        point_in_time = kwargs["point_in_time"]
-        kwargs.pop("point_in_time")
-    plot_estimate_config = PlotEstimateConfig(
-        cls, estimate, loc, iloc, show_censors, censor_styles, logx, ax, **kwargs
-    )
-
-    dataframe_slicer = create_dataframe_slicer(iloc, loc, cls.timeline)
-
-    if show_censors and cls.event_table["censored"].sum() > 0:
-        cs = {"marker": "+", "ms": 12, "mew": 1}
-        cs.update(plot_estimate_config.censor_styles)
-        censored_times = dataframe_slicer(
-            cls.event_table.loc[(cls.event_table["censored"] > 0)]
-        ).index.values.astype(float)
-        v = plot_estimate_config.predict_at_times(censored_times).values
-        plot_estimate_config.ax.plot(
-            censored_times, v, linestyle="None", color=plot_estimate_config.colour, **cs
-        )
-    dataframe_slicer(plot_estimate_config.estimate_).rename(
-        columns=lambda _: plot_estimate_config.kwargs.pop("label")
-    ).plot(logx=plot_estimate_config.logx, **plot_estimate_config.kwargs)
-
-    # plot confidence intervals
-    if ci_show:
-        if ci_only_lines:
-            # see https://github.com/CamDavidsonPilon/lifelines/issues/928
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                (
-                    dataframe_slicer(plot_estimate_config.confidence_interval_)
-                    .rename(columns=lambda s: ("" if ci_legend else "_") + s)
-                    .plot(
-                        linestyle="-",
-                        linewidth=1,
-                        color=[plot_estimate_config.colour],
-                        drawstyle=plot_estimate_config.kwargs["drawstyle"],
-                        alpha=0.6,
-                        logx=plot_estimate_config.logx,
-                        ax=plot_estimate_config.ax,
-                    )
-                )
-        else:
-            x = dataframe_slicer(
-                plot_estimate_config.confidence_interval_
-            ).index.values.astype(float)
-            lower = dataframe_slicer(
-                plot_estimate_config.confidence_interval_.iloc[:, [0]]
-            ).values[:, 0]
-            upper = dataframe_slicer(
-                plot_estimate_config.confidence_interval_.iloc[:, [1]]
-            ).values[:, 0]
-
-            if plot_estimate_config.kwargs["drawstyle"] == "default":
-                step = None
-            elif plot_estimate_config.kwargs["drawstyle"].startswith("step"):
-                step = plot_estimate_config.kwargs["drawstyle"].replace("steps-", "")
-            plot_estimate_config.ax.fill_between(
-                x,
-                lower,
-                upper,
-                alpha=ci_alpha,
-                color=plot_estimate_config.colour,
-                linewidth=0.0 if ci_no_lines else 1.0,
-                step=step,
-            )
-    if at_risk_counts:
-        add_at_risk_counts(cls, ax=plot_estimate_config.ax)
-        plt.tight_layout()
-    if "point_in_time" in locals():
-        plot_estimate_config.ax.scatter(
-            point_in_time, cls.survival_function_at_times(point_in_time)
-        )
-    return plot_estimate_config.ax
+    pass
 
 
 class PlotEstimateConfig:

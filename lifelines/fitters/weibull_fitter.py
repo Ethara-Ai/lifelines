@@ -97,8 +97,7 @@ class WeibullFitter(KnownModelParametricUnivariateFitter):
         return safe_exp(rho_ * (np.log(np.clip(times, 1e-25, np.inf)) - np.log(lambda_)))
 
     def _log_hazard(self, params, times):
-        lambda_, rho_ = params
-        return np.log(rho_) - np.log(lambda_) + (rho_ - 1) * (np.log(times) - np.log(lambda_))
+        pass
 
     def percentile(self, p) -> float:
         return self.lambda_ * (np.log(1.0 / p) ** (1.0 / self.rho_))

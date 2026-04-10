@@ -87,27 +87,10 @@ class LogNormalAFTFitter(ParametericAFTRegressionFitter):
         return -norm.logsf(Z)
 
     def _log_hazard(self, params: DictBox, T: Union[float, ndarray], Xs: DataframeSlicer) -> ArrayBox:
-        mu_params = params["mu_"]
-        mu_ = np.dot(Xs["mu_"], mu_params)
-
-        sigma_params = params["sigma_"]
-
-        log_sigma_ = np.dot(Xs["sigma_"], sigma_params)
-        sigma_ = safe_exp(log_sigma_)
-        Z = (np.log(T) - mu_) / sigma_
-
-        return norm.logpdf(Z) - log_sigma_ - np.log(T) - norm.logsf(Z)
+        pass
 
     def _log_1m_sf(self, params, T, Xs):
-        mu_params = params["mu_"]
-        mu_ = np.dot(Xs["mu_"], mu_params)
-
-        sigma_params = params["sigma_"]
-
-        log_sigma_ = np.dot(Xs["sigma_"], sigma_params)
-        sigma_ = safe_exp(log_sigma_)
-        Z = (np.log(T) - mu_) / sigma_
-        return norm.logcdf(Z)
+        pass
 
     def predict_percentile(
         self,
@@ -189,5 +172,4 @@ class LogNormalAFTFitter(ParametericAFTRegressionFitter):
         --------
         predict_median
         """
-        exp_mu_, sigma_ = self._prep_inputs_for_prediction_and_return_scores(df, ancillary)
-        return pd.Series(exp_mu_ * np.exp(sigma_ ** 2 / 2), index=_get_index(df))
+        pass

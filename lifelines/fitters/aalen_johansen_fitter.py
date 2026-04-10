@@ -308,6 +308,4 @@ class AalenJohansenFitter(NonParametricUnivariateFitter):
         ax:
             a pyplot axis object
         """
-        if not self._calc_var:
-            kwargs["ci_show"] = False
-        _plot_estimate(self, estimate=self._estimate_name, **kwargs)
+        pass

@@ -403,7 +403,7 @@ class KaplanMeierFitter(NonParametricUnivariateFitter):
 
     @property
     def median_survival_time_(self) -> float:
-        return self._median
+        pass
 
     def _check_values(self, array):
         check_nans_or_infs(array)
@@ -412,7 +412,7 @@ class KaplanMeierFitter(NonParametricUnivariateFitter):
         r"""
         Plot :math:`\log(-\log(S(t)))` against :math:`\log(t)`. Same arguments as ``.plot``.
         """
-        return loglogs_plot(self, *args, **kwargs)
+        pass
 
     def survival_function_at_times(self, times, label=None) -> pd.Series:
         """
@@ -447,26 +447,11 @@ class KaplanMeierFitter(NonParametricUnivariateFitter):
         return pd.Series(1 - self.predict(times), index=_to_1d_array(times), name=label)
 
     def plot(self, **kwargs):
-        warnings.warn(
-            "The `plot` function is deprecated, and will be removed in future versions. Use `plot_survival_function`",
-            DeprecationWarning,
-        )
-        return self.plot_survival_function(**kwargs)
+        pass
 
     def plot_survival_function(self, **kwargs):
         """Alias of ``plot``"""
-        if not CensoringType.is_interval_censoring(self):
-            return _plot_estimate(self, estimate="survival_function_", **kwargs)
-        else:
-            # hack for now.
-            def safe_pop(dict, key):
-                if key in dict:
-                    return dict.pop(key)
-                else:
-                    return None
-
-            color = coalesce(safe_pop(kwargs, "c"), safe_pop(kwargs, "color"), "k")
-            self.survival_function_.plot(drawstyle="steps-pre", color=color, **kwargs)
+        pass
 
     def plot_cumulative_density(self, **kwargs):
         """
@@ -508,12 +493,7 @@ class KaplanMeierFitter(NonParametricUnivariateFitter):
         ax:
             a pyplot axis object
         """
-        if not CensoringType.is_interval_censoring(self):
-            return _plot_estimate(self, estimate="cumulative_density_", **kwargs)
-        else:
-            # hack for now.
-            color = coalesce(kwargs.get("c"), kwargs.get("color"), "k")
-            self.cumulative_density_.plot(drawstyle="steps", color=color, **kwargs)
+        pass
 
     def _bounds(self, estimate_, cumulative_sq_, alpha, ci_labels):
         # This method calculates confidence intervals using the exponential Greenwood formula.

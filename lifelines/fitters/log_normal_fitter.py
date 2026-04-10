@@ -81,7 +81,7 @@ class LogNormalFitter(KnownModelParametricUnivariateFitter):
 
     @property
     def median_survival_time_(self) -> float:
-        return np.exp(self.mu_)
+        pass
 
     def percentile(self, p) -> float:
         return np.exp(self.mu_ + np.sqrt(2 * self.sigma_ ** 2) * erfinv(1 - 2 * p))
@@ -92,11 +92,7 @@ class LogNormalFitter(KnownModelParametricUnivariateFitter):
         return -norm.logsf(Z)
 
     def _log_hazard(self, params, times):
-        mu_, sigma_ = params
-        Z = (np.log(times) - mu_) / sigma_
-        return norm.logpdf(Z, loc=0, scale=1) - np.log(sigma_) - np.log(times) - norm.logsf(Z)
+        pass
 
     def _log_1m_sf(self, params, times):
-        mu_, sigma_ = params
-        Z = (np.log(times) - mu_) / sigma_
-        return norm.logcdf(Z)
+        pass

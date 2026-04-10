@@ -76,5 +76,4 @@ class ExponentialFitter(KnownModelParametricUnivariateFitter):
         return times / lambda_
 
     def _log_hazard(self, params, times):
-        lambda_ = params[0]
-        return -anp.log(lambda_)
+        pass

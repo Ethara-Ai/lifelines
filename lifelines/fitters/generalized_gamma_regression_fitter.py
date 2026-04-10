@@ -171,20 +171,4 @@ class GeneralizedGammaRegressionFitter(ParametricRegressionFitter):
         return -np.where(lambda_ > 0, gammainccln(ilambda_2, exp_term), gammaincln(ilambda_2, exp_term))
 
     def _log_hazard(self, params, T, Xs):
-        lambda_ = Xs["lambda_"] @ params["lambda_"]
-        ln_sigma_ = Xs["sigma_"] @ params["sigma_"]
-        mu_ = Xs["mu_"] @ params["mu_"]
-
-        ilambda_2 = 1 / lambda_ ** 2
-        Z = (log(T) - mu_) / np.clip(safe_exp(ln_sigma_), 0, 1e20)
-        exp_term = np.clip(safe_exp(lambda_ * Z) * ilambda_2, 1e-300, 1e25)
-
-        return (
-            log(np.abs(lambda_))
-            - log(T)
-            - ln_sigma_
-            - gammaln(ilambda_2)
-            + (lambda_ * Z - 2 * log(np.abs(lambda_))) * ilambda_2
-            - exp_term
-            - np.where(lambda_ > 0, gammainccln(ilambda_2, exp_term), gammaincln(ilambda_2, exp_term))
-        )
+        pass

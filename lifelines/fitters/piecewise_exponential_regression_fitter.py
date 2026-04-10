@@ -62,14 +62,7 @@ class PiecewiseExponentialRegressionFitter(ParametricRegressionFitter):
         self._fitted_parameter_names = ["lambda_%d_" % i for i in range(self.n_breakpoints + 1)]
 
     def _add_penalty(self, params, neg_ll):
-        params_stacked = np.stack(params.values())
-        coef_penalty = 0
-        if self.penalizer > 0:
-            for i in range(params_stacked.shape[1]):
-                if not self._cols_to_not_penalize.iloc[i]:
-                    coef_penalty = coef_penalty + (params_stacked[:, i]).var()
-
-        return neg_ll + self.penalizer * coef_penalty
+        pass
 
     def _cumulative_hazard(self, params, T, Xs):
         n = T.shape[0]

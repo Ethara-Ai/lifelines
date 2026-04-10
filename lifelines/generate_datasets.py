@@ -24,53 +24,12 @@ def piecewise_exponential_survival_data(n, breakpoints, lambdas):
     >>> NelsonAalenFitter().fit(T).plot()
 
     """
-    assert len(breakpoints) == len(lambdas) - 1
-
-    breakpoints = np.append([0], breakpoints)
-
-    delta_breakpoints = np.diff(breakpoints)
-
-    T = np.empty(n)
-    for i in range(n):
-        U = random.random()
-        E = -np.log(U)
-
-        running_sum = 0
-        for delta, lambda_, bp in zip(delta_breakpoints, lambdas, breakpoints):
-            factor = lambda_ * delta
-            if E < running_sum + factor:
-                t = bp + (E - running_sum) / lambda_
-                break
-            running_sum += factor
-        else:
-            t = breakpoints[-1] + (E - running_sum) / lambdas[-1]
-
-        T[i] = t
-
-    return T
+    pass
 
 
 def exponential_survival_data(n, cr=0.05, scale=1.0):
 
-    t = stats.expon.rvs(scale=scale, size=n)
-    if cr == 0.0:
-        return t, np.ones(n, dtype=bool)
-
-    def pF(h):
-        v = 1.0 * h / scale
-        return v / (np.exp(v) - 1) - cr
-
-    # find the threshold:
-    h = newton(pF, 1.0, maxiter=500)
-
-    # generate truncated data
-    # pylint: disable=invalid-unary-operand-type
-    R = (1 - np.exp(-h / scale)) * stats.uniform.rvs(size=n)
-    entrance = -np.log(1 - R) * scale
-
-    C = (t + entrance) < h  # should occur 1-cr of the time.
-    T = np.minimum(h - entrance, t)
-    return T, C
+    pass
 
 
 # Models with covariates
@@ -97,31 +56,31 @@ class coeff_func:
 @coeff_func
 def exp_comp_(t, alpha=1, beta=1):
     """beta*(1 - np.exp(-alpha*(t-beta)))"""
-    return beta * (1 - np.exp(-alpha * np.maximum(0, t - 10 * beta)))
+    pass
 
 
 @coeff_func
 def log_(t, alpha=1, beta=1):
     """beta*np.log(alpha*(t-beta)+1)"""
-    return beta * np.log(alpha * np.maximum(0, t - 10 * beta) + 1)
+    pass
 
 
 @coeff_func
 def inverseSq_(t, alpha=1, beta=1):
     """beta/(t+alpha+1)**(0.5)"""
-    return beta / (t + alpha + 1) ** (0.5)
+    pass
 
 
 @coeff_func
 def periodic_(t, alpha=1, beta=1):
     """abs(0.5*beta*sin(0.1*alpha*t + alpha*beta))"""
-    return 0.5 * beta * np.sin(0.1 * alpha * t)
+    pass
 
 
 @coeff_func
 def constant_(t, alpha=1, beta=1):  # pylint: disable=unused-argument
     """beta"""
-    return beta
+    pass
 
 
 FUNCS = [exp_comp_, log_, inverseSq_, constant_, periodic_]
@@ -140,10 +99,7 @@ def right_censor_lifetimes(lifetimes, max_, min_=0):
 
     I think this is deprecated
     """
-    n = lifetimes.shape[0]
-    u = min_ + (max_ - min_) * random.rand(n)
-    observations = np.minimum(u, lifetimes)
-    return observations, lifetimes == observations
+    pass
 
 
 def generate_covariates(n, d, n_binary=0, p=0.5):
@@ -155,13 +111,7 @@ def generate_covariates(n, d, n_binary=0, p=0.5):
 
     returns (n, d+1)
     """
-    # pylint: disable=chained-comparison
-    assert n_binary >= 0 and n_binary <= d, "binary must be between 0 and d"
-    covariates = np.zeros((n, d + 1))
-    covariates[:, : d - n_binary] = random.exponential(1, size=(n, d - n_binary))
-    covariates[:, d - n_binary : -1] = random.binomial(1, p, size=(n, n_binary))
-    covariates[:, -1] = np.ones(n)
-    return covariates
+    pass
 
 
 def constant_coefficients(d, timelines, constant=True, independent=0):
@@ -176,7 +126,7 @@ def constant_coefficients(d, timelines, constant=True, independent=0):
 
     returns a matrix (t,d+1) of coefficients
     """
-    return time_varying_coefficients(d, timelines, constant, independent=independent, randgen=random.normal)
+    pass
 
 
 def time_varying_coefficients(d, timelines, constant=False, independent=0, randgen=random.exponential):
@@ -192,28 +142,7 @@ def time_varying_coefficients(d, timelines, constant=False, independent=0, randg
 
     returns a matrix (t,d+1) of coefficients
     """
-    t = timelines.shape[0]
-    try:
-        a = np.arange(d)
-        random.shuffle(a)
-        independent = a[:independent]
-    except IndexError:
-        pass
-
-    n_funcs = len(FUNCS)
-    coefficients = np.zeros((t, d))
-    data_generators = []
-    for i in range(d):
-        f = FUNCS[random.randint(0, n_funcs)] if not constant else constant_
-        if i in independent:
-            beta = 0
-        else:
-            beta = randgen((1 - constant) * 0.5 / d)
-        coefficients[:, i] = f(timelines, alpha=randgen(2000.0 / t), beta=beta)
-        data_generators.append(f.__doc__)
-
-    df_coefficients = pd.DataFrame(coefficients, columns=data_generators, index=timelines)
-    return df_coefficients
+    pass
 
 
 def generate_hazard_rates(n, d, timelines, constant=False, independent=0, n_binary=0, model="aalen"):
@@ -231,19 +160,7 @@ def generate_hazard_rates(n, d, timelines, constant=False, independent=0, n_bina
       covarites: (n,d) dataframe
 
     """
-    covariates = generate_covariates(n, d, n_binary=n_binary)
-    if model == "aalen":
-        coefficients = time_varying_coefficients(d + 1, timelines, independent=independent, constant=constant)
-        hazard_rates = np.dot(covariates, coefficients.T)
-        return (pd.DataFrame(hazard_rates.T, index=timelines), coefficients, pd.DataFrame(covariates))
-    if model == "cox":
-        covariates = covariates[:, :-1]
-        coefficients = constant_coefficients(d, timelines, independent)
-        baseline = time_varying_coefficients(1, timelines)
-        hazard_rates = np.exp(np.dot(covariates, coefficients.T)) * baseline[baseline.columns[0]].values
-        coefficients["baseline: " + baseline.columns[0]] = baseline.values
-        return (pd.DataFrame(hazard_rates.T, index=timelines), coefficients, pd.DataFrame(covariates))
-    raise Exception
+    pass
 
 
 def generate_random_lifetimes(hazard_rates, timelines, size=1, censor=None):
@@ -263,40 +180,11 @@ def generate_random_lifetimes(hazard_rates, timelines, size=1, censor=None):
       (optional) censorship: if censor is true, returns (size,n) array with bool True
          if the death was observed (not right-censored)
     """
-    n = hazard_rates.shape[1]
-    survival_times = np.empty((n, size))
-    cumulative_hazards = cumulative_integral(hazard_rates.values, timelines).T
-
-    for i in range(size):
-        u = random.rand(n, 1)
-        e = -np.log(u)
-        v = (e - cumulative_hazards) < 0
-        cross = v.argmax(1)
-        survival_times[:, i] = timelines[cross]
-        survival_times[cross == 0, i] = np.inf
-
-    if censor is not None:
-        if isinstance(censor, bool):
-            T = timelines.max()
-            rv = T * random.uniform(size=survival_times.shape)
-        else:
-            rv = censor
-
-        observed = np.less_equal(survival_times, rv)
-        survival_times = np.minimum(rv, survival_times)
-        return survival_times.T, observed.T
-    else:
-        return survival_times
+    pass
 
 
 def generate_observational_matrix(n, d, timelines, constant=False, independent=0, n_binary=0, model="aalen"):
-    hz, coeff, covariates = generate_hazard_rates(n, d, timelines, constant, independent, n_binary, model=model)
-    R = generate_random_lifetimes(hz, timelines)
-    covariates["event_at"] = R.T[0]
-    return (
-        covariates.sort_values(by="event_at"),
-        pd.DataFrame(cumulative_integral(coeff.values, timelines), columns=coeff.columns, index=timelines),
-    )
+    pass
 
 
 def cumulative_integral(fx, x):
@@ -308,7 +196,7 @@ def cumulative_integral(fx, x):
     fx: (n,d) numpy array, what you want to integral of
     x: (n,) numpy array, location to integrate over.
     """
-    return cumulative_trapezoid(fx.T, x, initial=0).T
+    pass
 
 
 def construct_survival_curves(hazard_rates, timelines):
@@ -324,5 +212,4 @@ def construct_survival_curves(hazard_rates, timelines):
     -------
     t: survial curves, (n,t) array
     """
-    cumulative_hazards = cumulative_integral(hazard_rates.values, timelines)
-    return pd.DataFrame(np.exp(-cumulative_hazards), index=timelines)
+    pass

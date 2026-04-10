@@ -394,9 +394,7 @@ It's important to know that the naive variance estimates of the coefficients are
 
         Returns the expected lifetimes for the individuals
         """
-        index = _get_index(X)
-        t = self._index
-        return pd.Series(trapezoid(self.predict_survival_function(X)[index].values.T, t), index=index)
+        pass
 
     def _compute_confidence_intervals(self):
         ci = 100 * (1 - self.alpha)
@@ -423,60 +421,14 @@ It's important to know that the naive variance estimates of the coefficients are
           specify a location-based subsection of the curves to plot, ex:
                  ``.plot(iloc=slice(0,10))`` will plot the first 10 time points.
         """
-        from matplotlib import pyplot as plt
-
-        assert loc is None or iloc is None, "Cannot set both loc and iloc in call to .plot"
-
-        def shaded_plot(ax, x, y, y_upper, y_lower, **kwargs):
-            (base_line,) = ax.plot(x, y, drawstyle="steps-post", **kwargs)
-            ax.fill_between(x, y_lower, y2=y_upper, alpha=0.25, color=base_line.get_color(), linewidth=1.0, step="post")
-
-        def create_df_slicer(loc, iloc):
-            get_method = "loc" if loc is not None else "iloc"
-
-            if iloc is None and loc is None:
-                user_submitted_ix = slice(0, None)
-            else:
-                user_submitted_ix = loc if loc is not None else iloc
-
-            return lambda df: getattr(df, get_method)[user_submitted_ix]
-
-        subset_df = create_df_slicer(loc, iloc)
-
-        if not columns:
-            columns = self.cumulative_hazards_.columns
-        else:
-            columns = _to_list(columns)
-
-        if ax is None:
-            ax = plt.gca()
-
-        x = subset_df(self.cumulative_hazards_).index.values.astype(float)
-
-        for column in columns:
-            ci = (1 - self.alpha) * 100
-            y = subset_df(self.cumulative_hazards_[column]).values
-            index = subset_df(self.cumulative_hazards_[column]).index
-            y_upper = subset_df(self.confidence_intervals_[column].loc["%g%% upper-bound" % ci]).values
-            y_lower = subset_df(self.confidence_intervals_[column].loc["%g%% lower-bound" % ci]).values
-            shaded_plot(ax, x, y, y_upper, y_lower, label=column, **kwargs)
-
-        plt.hlines(0, index.min() - 1, index.max(), color="k", linestyles="--", alpha=0.5)
-
-        ax.legend()
-        return ax
+        pass
 
     def smoothed_hazards_(self, bandwidth=1):
         """
         Using the epanechnikov kernel to smooth the hazard function, with sigma/bandwidth
 
         """
-        timeline = self._index.values
-        return pd.DataFrame(
-            np.dot(epanechnikov_kernel(timeline[:, None], timeline, bandwidth), self.hazards_.values),
-            columns=self.hazards_.columns,
-            index=timeline,
-        )
+        pass
 
     @property
     def concordance_index_(self):
@@ -488,26 +440,10 @@ It's important to know that the naive variance estimates of the coefficients are
         onto the training dataset. It's analogous to the R^2 in linear models.
 
         """
-        # pylint: disable=access-member-before-definition
-        if hasattr(self, "_predicted_hazards_"):
-            self._concordance_score_ = concordance_index(self.durations, -self._predicted_hazards_, self.event_observed)
-            del self._predicted_hazards_
-            return self._concordance_score_
-        return self._concordance_score_
+        pass
 
     def _compute_slopes(self):
-        def _univariate_linear_regression_without_intercept(X, Y, weights):
-            # normally (weights * X).dot(Y) / X.dot(weights * X), but we have a slightly different form here.
-            beta = X.dot(Y) / X.dot(weights * X)
-            errors = Y.values - np.outer(X, beta)
-            var = (errors**2).sum(0) / (Y.shape[0] - 2) / X.dot(weights * X)
-            return beta, np.sqrt(var)
-
-        weights = survival_table_from_events(self.durations, self.event_observed).loc[self._index, "at_risk"].values
-        y = (weights[:, None] * self.hazards_).cumsum()
-        X = self._index.values
-        betas, se = _univariate_linear_regression_without_intercept(X, y, weights)
-        return pd.Series(betas, index=y.columns), pd.Series(se, index=y.columns)
+        pass
 
     @property
     def summary(self):
@@ -517,12 +453,7 @@ It's important to know that the naive variance estimates of the coefficients are
         -------
         df : DataFrame
         """
-        df = pd.DataFrame(index=self.cumulative_hazards_.columns)
-
-        betas, se = self._compute_slopes()
-        df["slope(coef)"] = betas
-        df["se(slope(coef))"] = se
-        return df
+        pass
 
     def print_summary(self, decimals=2, style=None, columns=None, **kwargs):
         """
@@ -541,32 +472,7 @@ It's important to know that the naive variance estimates of the coefficients are
             multiple outputs.
 
         """
-        justify = string_rjustify(25)
-
-        headers = []
-        headers.append(("duration col", "'%s'" % self.duration_col))
-
-        if self.event_col:
-            headers.append(("event col", "'%s'" % self.event_col))
-        if self.weights_col:
-            headers.append(("weights col", "'%s'" % self.weights_col))
-        if self.coef_penalizer > 0:
-            headers.append(("coef penalizer", self.coef_penalizer))
-        if self.smoothing_penalizer > 0:
-            headers.append(("smoothing penalizer", self.smoothing_penalizer))
-
-        headers.extend(
-            [
-                ("number of subjects", self._n_examples),
-                ("number of events observed", self.event_observed.sum()),
-                ("time fit was run", self._time_fit_was_called),
-            ]
-        )
-
-        footers = [("Concordance", "{:.{prec}f}".format(self.concordance_index_, prec=decimals))]
-        p = Printer(self, headers, footers, justify, kwargs, decimals, columns)
-
-        p.print(style=style)
+        pass
 
     def score(self, df: pd.DataFrame, scoring_method: str = "log_likelihood") -> float:
         """
@@ -582,11 +488,4 @@ It's important to know that the naive variance estimates of the coefficients are
             log_likelihood: returns the average unpenalized partial log-likelihood.
             concordance_index: returns the concordance-index
         """
-        if scoring_method == "log_likelihood":
-            raise NotImplementedError("Only concordance_index is available")
-
-        T = df.pop(self.duration_col).astype(float)
-        E = df.pop(self.event_col).astype(bool)
-
-        predictions = self.predict_median(df)
-        return concordance_index(T, predictions, event_observed=E)
+        pass

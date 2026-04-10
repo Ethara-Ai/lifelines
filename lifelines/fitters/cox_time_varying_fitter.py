@@ -278,11 +278,10 @@ class CoxTimeVaryingFitter(SemiParametricRegressionFitter, ProportionalHazardMix
             yield function(stratified_X, stratified_events, stratified_start, stratified_stop, stratified_W, *args)
 
     def _compute_z_values(self):
-        return self.params_ / self.standard_errors_
+        pass
 
     def _compute_p_values(self):
-        U = self._compute_z_values() ** 2
-        return stats.chi2.sf(U, 1)
+        pass
 
     def _compute_confidence_intervals(self):
         ci = 100 * (1 - self.alpha)
@@ -303,22 +302,7 @@ class CoxTimeVaryingFitter(SemiParametricRegressionFitter, ProportionalHazardMix
         -------
         df : DataFrame
             Contains columns coef, np.exp(coef), se(coef), z, p, lower, upper"""
-        ci = 100 * (1 - self.alpha)
-        z = inv_normal_cdf(1 - self.alpha / 2)
-        with np.errstate(invalid="ignore", divide="ignore", over="ignore", under="ignore"):
-            df = pd.DataFrame(index=self.params_.index)
-            df["coef"] = self.params_
-            df["exp(coef)"] = self.hazard_ratios_
-            df["se(coef)"] = self.standard_errors_
-            df["coef lower %g%%" % ci] = self.confidence_intervals_["%g%% lower-bound" % ci]
-            df["coef upper %g%%" % ci] = self.confidence_intervals_["%g%% upper-bound" % ci]
-            df["exp(coef) lower %g%%" % ci] = self.hazard_ratios_ * np.exp(-z * self.standard_errors_)
-            df["exp(coef) upper %g%%" % ci] = self.hazard_ratios_ * np.exp(z * self.standard_errors_)
-            df["cmp to"] = np.zeros_like(self.params_)
-            df["z"] = self._compute_z_values()
-            df["p"] = self._compute_p_values()
-            df["-log2(p)"] = -utils.quiet_log2(df["p"])
-            return df
+        pass
 
     def _newton_raphson_for_efron_model(
         self,
@@ -661,44 +645,7 @@ See https://stats.stackexchange.com/questions/11109/how-to-deal-with-perfect-sep
             multiple outputs.
 
         """
-        justify = string_rjustify(18)
-
-        headers = []
-
-        if self.event_col:
-            headers.append(("event col", "'%s'" % self.event_col))
-        if self.weights_col:
-            headers.append(("weights col", "'%s'" % self.weights_col))
-        if isinstance(self.penalizer, np.ndarray) or self.penalizer > 0:
-            headers.append(("penalizer", self.penalizer))
-        if self.strata:
-            headers.append(("strata", self.strata))
-
-        headers.extend(
-            [
-                ("number of subjects", self._n_unique),
-                ("number of periods", self._n_examples),
-                ("number of events", self.event_observed.sum()),
-                ("partial log-likelihood", "{:.{prec}f}".format(self.log_likelihood_, prec=decimals)),
-                ("time fit was run", self._time_fit_was_called),
-            ]
-        )
-
-        sr = self.log_likelihood_ratio_test()
-        footers = []
-        footers.extend(
-            [
-                ("Partial AIC", "{:.{prec}f}".format(self.AIC_partial_, prec=decimals)),
-                (
-                    "log-likelihood ratio test",
-                    "{:.{prec}f} on {} df".format(sr.test_statistic, sr.degrees_freedom, prec=decimals),
-                ),
-                ("-log2(p) of ll-ratio test", "{:.{prec}f}".format(-utils.quiet_log2(sr.p_value), prec=decimals)),
-            ]
-        )
-
-        p = Printer(self, headers, footers, justify, kwargs, decimals, columns)
-        p.print(style=style)
+        pass
 
     def log_likelihood_ratio_test(self):
         """
@@ -709,34 +656,7 @@ See https://stats.stackexchange.com/questions/11109/how-to-deal-with-perfect-sep
         Conveniently, we can actually use CoxPHFitter class to do most of the work.
 
         """
-        if hasattr(self, "_log_likelihood_null"):
-            ll_null = self._log_likelihood_null
-
-        else:
-            trivial_dataset = self.start_stop_and_events
-            trivial_dataset = trivial_dataset.join(self.weights)
-            trivial_dataset = trivial_dataset.reset_index()
-            ll_null = (
-                CoxTimeVaryingFitter()
-                .fit(
-                    trivial_dataset,
-                    start_col=self.start_col,
-                    stop_col=self.stop_col,
-                    event_col=self.event_col,
-                    id_col=self.id_col,
-                    weights_col="__weights",
-                    strata=self.strata,
-                )
-                .log_likelihood_
-            )
-
-        ll_alt = self.log_likelihood_
-        test_stat = 2 * (ll_alt - ll_null)
-        degrees_freedom = self.params_.shape[0]
-        p_value = _chisq_test_p_value(test_stat, degrees_freedom=degrees_freedom)
-        return StatisticalResult(
-            p_value, test_stat, name="log-likelihood ratio test", degrees_freedom=degrees_freedom, null_distribution="chi squared"
-        )
+        pass
 
     def plot(self, columns=None, ax=None, **errorbar_kwargs):
         """
@@ -755,44 +675,7 @@ See https://stats.stackexchange.com/questions/11109/how-to-deal-with-perfect-sep
             the matplotlib axis that be edited.
 
         """
-        from matplotlib import pyplot as plt
-
-        if ax is None:
-            ax = plt.gca()
-
-        errorbar_kwargs.setdefault("c", "k")
-        errorbar_kwargs.setdefault("fmt", "s")
-        errorbar_kwargs.setdefault("markerfacecolor", "white")
-        errorbar_kwargs.setdefault("markeredgewidth", 1.25)
-        errorbar_kwargs.setdefault("elinewidth", 1.25)
-        errorbar_kwargs.setdefault("capsize", 3)
-
-        z = inv_normal_cdf(1 - self.alpha / 2)
-
-        if columns is None:
-            user_supplied_columns = False
-            columns = self.params_.index
-        else:
-            user_supplied_columns = True
-
-        yaxis_locations = list(range(len(columns)))
-        symmetric_errors = z * self.standard_errors_[columns].values.copy()
-        hazards = self.params_[columns].values.copy()
-
-        order = list(range(len(columns) - 1, -1, -1)) if user_supplied_columns else np.argsort(hazards)
-
-        ax.errorbar(hazards[order], yaxis_locations, xerr=symmetric_errors[order], **errorbar_kwargs)
-        best_ylim = ax.get_ylim()
-        ax.vlines(0, -2, len(columns) + 1, linestyles="dashed", linewidths=1, alpha=0.65, color="k")
-        ax.set_ylim(best_ylim)
-
-        tick_labels = [columns[i] for i in order]
-
-        ax.set_yticks(yaxis_locations)
-        ax.set_yticklabels(tick_labels)
-        ax.set_xlabel("log(HR) (%g%% CI)" % ((1 - self.alpha) * 100))
-
-        return ax
+        pass
 
     def _compute_cumulative_baseline_hazard(self, tv_data, events, start, stop, weights):  # pylint: disable=too-many-locals
 

@@ -751,76 +751,7 @@ class CoxPHFitter(RegressionFitter, ProportionalHazardMixin):
             multiple outputs.
 
         """
-
-        # Print information about data first
-        justify = utils.string_rjustify(25)
-
-        headers = []
-
-        if utils.CensoringType.is_interval_censoring(self):
-            headers.append(("lower bound col", "'%s'" % self.lower_bound_col))
-            headers.append(("upper bound col", "'%s'" % self.upper_bound_col))
-        else:
-            headers.append(("duration col", "'%s'" % self.duration_col))
-
-        if self.event_col:
-            headers.append(("event col", "'%s'" % self.event_col))
-        if self.weights_col:
-            headers.append(("weights col", "'%s'" % self.weights_col))
-        if self.entry_col:
-            headers.append(("entry col", "'%s'" % self.entry_col))
-        if self.cluster_col:
-            headers.append(("cluster col", "'%s'" % self.cluster_col))
-        if isinstance(self.penalizer, np.ndarray) or self.penalizer > 0:
-            headers.append(("penalizer", self.penalizer))
-            headers.append(("l1 ratio", self.l1_ratio))
-        if self.robust or self.cluster_col:
-            headers.append(("robust variance", True))
-        if self.strata:
-            headers.append(("strata", self.strata))
-        if self.baseline_estimation_method == "spline":
-            headers.append(("number of baseline knots", self.n_baseline_knots))
-        if self.baseline_estimation_method == "piecewise":
-            headers.append(("location of breaks", self.breakpoints))
-
-        headers.extend(
-            [
-                ("baseline estimation", self.baseline_estimation_method),
-                ("number of observations", "{:g}".format(self.weights.sum())),
-                ("number of events observed", "{:g}".format(self.weights[self.event_observed > 0].sum())),
-                (
-                    "partial log-likelihood" if self.baseline_estimation_method == "breslow" else "log-likelihood",
-                    "{:.{prec}f}".format(self.log_likelihood_, prec=decimals),
-                ),
-                ("time fit was run", self._time_fit_was_called),
-            ]
-        )
-
-        footers = []
-        sr = self.log_likelihood_ratio_test()
-
-        if self.baseline_estimation_method == "breslow":
-            footers.extend(
-                [
-                    ("Concordance", "{:.{prec}f}".format(self.concordance_index_, prec=decimals)),
-                    ("Partial AIC", "{:.{prec}f}".format(self.AIC_partial_, prec=decimals)),
-                ]
-            )
-        elif self.baseline_estimation_method in ["spline", "piecewise"]:
-            footers.append(("AIC", "{:.{prec}f}".format(self.AIC_, prec=decimals)))
-
-        footers.extend(
-            [
-                (
-                    "log-likelihood ratio test",
-                    "{:.{prec}f} on {} df".format(sr.test_statistic, sr.degrees_freedom, prec=decimals),
-                ),
-                ("-log2(p) of ll-ratio test", "{:.{prec}f}".format(-utils.quiet_log2(sr.p_value), prec=decimals)),
-            ]
-        )
-
-        p = Printer(self, headers, footers, justify, kwargs, decimals, columns)
-        p.print(style=style)
+        pass
 
     def compute_followup_hazard_ratios(self, training_df: DataFrame, followup_times: Iterable) -> DataFrame:
         """
@@ -837,30 +768,7 @@ class CoxPHFitter(RegressionFitter, ProportionalHazardMixin):
 
 
         """
-        results = {}
-        for t in sorted(followup_times):
-            assert t <= training_df[self.duration_col].max(), "all follow-up times must be less than max observed duration"
-            df = training_df.copy()
-            # if we "rollback" the df to time t, who is dead and who is censored
-            df[self.event_col] = (df[self.duration_col] <= t) & df[self.event_col]
-            df[self.duration_col] = np.minimum(df[self.duration_col], t)
-
-            model = self.__class__(
-                penalizer=self.penalizer,
-                l1_ratio=self.l1_ratio,
-                strata=self.strata,
-                baseline_estimation_method=self.baseline_estimation_method,
-                n_baseline_knots=self.n_baseline_knots,
-            ).fit(
-                df,
-                self.duration_col,
-                self.event_col,
-                weights_col=self.weights_col,
-                cluster_col=self.cluster_col,
-                entry_col=self.entry_col,
-            )
-            results[t] = model.hazard_ratios_
-        return DataFrame(results).T
+        pass
 
     def plot_partial_effects_on_outcome(self, covariates, values, plot_baseline=True, y="survival_function", **kwargs):
         """
@@ -924,78 +832,7 @@ class CoxPHFitter(RegressionFitter, ProportionalHazardMixin):
 
 
         """
-        from matplotlib import pyplot as plt
-
-        covariates = utils._to_list(covariates)
-        n_covariates = len(covariates)
-        values = np.asarray(values)
-        if len(values.shape) == 1:
-            values = values[None, :].T
-
-        if n_covariates != values.shape[1]:
-            raise ValueError("The number of covariates must equal to second dimension of the values array.")
-
-        for covariate in covariates:
-            if covariate not in self._central_values.columns:
-                raise KeyError("covariate `%s` is not present in the original dataset" % covariate)
-
-        drawstyle = "steps-post" if isinstance(self._model, SemiParametricRegressionFitter) else None
-        set_kwargs_drawstyle(kwargs, drawstyle)
-
-        if self.strata is None:
-            axes = kwargs.pop("ax", None) or plt.figure().add_subplot(111)
-            x_bar = self._central_values
-            X = pd.concat([x_bar] * values.shape[0])
-
-            if np.array_equal(np.eye(n_covariates), values) or np.array_equal(
-                np.append(np.eye(n_covariates), np.zeros((n_covariates, 1)), axis=1), values
-            ):
-                X.index = ["%s=1" % c for c in covariates]
-            else:
-                X.index = [", ".join("%s=%s" % (c, v) for (c, v) in zip(covariates, row)) for row in values]
-            for covariate, value in zip(covariates, values.T):
-                X[covariate] = value
-
-            # if a column is typeA in the dataset, but the user gives us typeB, we want to cast it. This is
-            # most relevant for categoricals.
-            X = X.astype(self._central_values.dtypes)
-
-            getattr(self, "predict_%s" % y)(X).plot(ax=axes, **kwargs)
-
-            if plot_baseline:
-                getattr(self, "predict_%s" % y)(x_bar).plot(ax=axes, ls=":", color="k", drawstyle=drawstyle)
-
-        else:
-            axes = []
-            for stratum in self.baseline_survival_.columns:
-                ax = plt.figure().add_subplot(1, 1, 1)
-
-                # we turn this into a DF so stratum values that are ints are not converted to floats, etc.
-                x_bar = self._central_values.loc[stratum].rename("stratum %s baseline %s" % (str(stratum), y)).to_frame().T
-
-                for name, value in zip(utils._to_list(self.strata), utils._to_tuple(stratum)):
-                    x_bar[name] = value
-
-                X = pd.concat([x_bar] * values.shape[0])
-
-                if np.array_equal(np.eye(len(covariates)), values):
-                    X.index = ["%s=1" % c for c in covariates]
-                else:
-                    X.index = [", ".join("%s=%s" % (c, v) for (c, v) in zip(covariates, row)) for row in values]
-
-                for covariate, value in zip(covariates, values.T):
-                    X[covariate] = value
-
-                # if a column is typeA in the dataset, but the user gives us typeB, we want to cast it. This is
-                # most relevant for categoricals.
-                X = X.astype(self._central_values.dtypes)
-
-                getattr(self, "predict_%s" % y)(X).plot(ax=ax, **kwargs)
-                if plot_baseline:
-                    getattr(self, "predict_%s" % y)(x_bar).plot(ax=ax, ls=":", drawstyle=drawstyle)
-                plt.legend()
-                axes.append(ax)
-        return axes
+        pass
 
 
 class SemiParametricPHFitter(ProportionalHazardMixin, SemiParametricRegressionFitter):
@@ -1656,99 +1493,7 @@ See https://stats.stackexchange.com/q/11109/11867 for more.\n",
             (1, d) numpy array
         log_likelihood: float
         """
-
-        X = X.values
-        T = T.values
-        E = E.values
-        weights = weights.values
-
-        n, d = X.shape
-        hessian = zeros((d, d))
-        gradient = zeros((d,))
-        log_lik = 0
-
-        # Init risk and tie sums to zero
-        x_death_sum = zeros((d,))
-        risk_phi, tie_phi = 0, 0
-        risk_phi_x, tie_phi_x = zeros((d,)), zeros((d,))
-        risk_phi_x_x, tie_phi_x_x = zeros((d, d)), zeros((d, d))
-
-        # Init number of ties and weights
-        weight_count = 0.0
-        tied_death_counts = 0
-        scores = weights * exp(dot(X, beta))
-
-        phi_x_is = scores[:, None] * X
-        phi_x_x_i = np.empty((d, d))
-
-        # Iterate backwards to utilize recursive relationship
-        for i in range(n - 1, -1, -1):
-            # Doing it like this to preserve shape
-            ti = T[i]
-            ei = E[i]
-            xi = X[i]
-            w = weights[i]
-
-            # Calculate phi values
-            phi_i = scores[i]
-            phi_x_i = phi_x_is[i]
-            # https://stackoverflow.com/a/51481295/1895939
-            phi_x_x_i = multiply.outer(xi, phi_x_i)
-
-            # Calculate sums of Risk set
-            risk_phi = risk_phi + phi_i
-            risk_phi_x = risk_phi_x + phi_x_i
-            risk_phi_x_x = risk_phi_x_x + phi_x_x_i
-
-            # Calculate sums of Ties, if this is an event
-            if ei:
-                x_death_sum = x_death_sum + w * xi
-                tie_phi = tie_phi + phi_i
-                tie_phi_x = tie_phi_x + phi_x_i
-                tie_phi_x_x = tie_phi_x_x + phi_x_x_i
-
-                # Keep track of count
-                tied_death_counts += 1
-                weight_count += w
-
-            if i > 0 and T[i - 1] == ti:
-                # There are more ties/members of the risk set
-                continue
-            elif tied_death_counts == 0:
-                # Only censored with current time, move on
-                continue
-
-            # There was at least one event and no more ties remain. Time to sum.
-            # This code is near identical to the _batch algorithm below. In fact, see _batch for comments.
-            weighted_average = weight_count / tied_death_counts
-
-            if tied_death_counts > 1:
-                increasing_proportion = arange(tied_death_counts) / tied_death_counts
-                denom = 1.0 / (risk_phi - increasing_proportion * tie_phi)
-                numer = risk_phi_x - multiply.outer(increasing_proportion, tie_phi_x)
-                a1 = einsum("ab,i->ab", risk_phi_x_x, denom) - einsum("ab,i->ab", tie_phi_x_x, increasing_proportion * denom)
-            else:
-                denom = 1.0 / np.array([risk_phi])
-                numer = risk_phi_x
-                a1 = risk_phi_x_x * denom
-
-            summand = numer * denom[:, None]
-            a2 = summand.T.dot(summand)
-
-            gradient = gradient + x_death_sum - weighted_average * summand.sum(0)
-
-            log_lik = log_lik + dot(x_death_sum, beta) + weighted_average * log(denom).sum()
-            hessian = hessian + weighted_average * (a2 - a1)
-
-            # reset tie values
-            tied_death_counts = 0
-            weight_count = 0.0
-            x_death_sum = zeros((d,))
-            tie_phi = 0
-            tie_phi_x = zeros((d,))
-            tie_phi_x_x = zeros((d, d))
-
-        return hessian, gradient, log_lik
+        pass
 
     def _get_efron_values_batch(
         self, X: DataFrame, T: Series, E: Series, weights: Series, entries: None, beta: ndarray
@@ -1768,101 +1513,7 @@ See https://stats.stackexchange.com/q/11109/11867 for more.\n",
         gradient: (1, d) numpy array
         log_likelihood: float
         """
-        X = X.values
-        T = T.values
-        E = E.values
-        weights = weights.values
-
-        n, d = X.shape
-        hessian = zeros((d, d))
-        gradient = zeros((d,))
-        log_lik = 0
-        # weights = weights[:, None]
-
-        # Init risk and tie sums to zero
-        risk_phi, tie_phi = 0, 0
-        risk_phi_x, tie_phi_x = zeros((d,)), zeros((d,))
-        risk_phi_x_x, tie_phi_x_x = zeros((d, d)), zeros((d, d))
-
-        # counts are sorted by -T
-        _, counts = np.unique(-T, return_counts=True)
-        scores = weights * exp(dot(X, beta))
-        pos = n
-        ZERO_TO_N = arange(counts.max())
-
-        for count_of_removals in counts:
-
-            slice_ = slice(pos - count_of_removals, pos)
-
-            X_at_t = X[slice_]
-            weights_at_t = weights[slice_]
-            tied_death_counts = E[slice_].sum()
-
-            phi_i = scores[slice_, None]
-            phi_x_i = phi_i * X_at_t
-            phi_x_x_i = dot(X_at_t.T, phi_x_i)
-
-            # Calculate sums of Risk set
-            risk_phi = risk_phi + phi_i.sum()
-            risk_phi_x = risk_phi_x + (phi_x_i).sum(0)
-            risk_phi_x_x = risk_phi_x_x + phi_x_x_i
-
-            # Calculate the sums of Tie set
-            if tied_death_counts == 0:
-                # no deaths, can continue
-                pos -= count_of_removals
-                continue
-
-            # corresponding deaths are sorted like [False, False, False, ..., True, ....] because we sorted early in preprocessing
-            xi_deaths = X_at_t[-tied_death_counts:]
-            weights_deaths = weights_at_t[-tied_death_counts:]
-
-            x_death_sum = einsum("a,ab->b", weights_deaths, xi_deaths)
-
-            weight_count = weights_deaths.sum()
-            weighted_average = weight_count / tied_death_counts
-
-            if tied_death_counts > 1:
-
-                # a lot of this is now in Einstein notation for performance, but see original "expanded" code here
-                # https://github.com/CamDavidsonPilon/lifelines/blob/e7056e7817272eb5dff5983556954f56c33301b1/lifelines/fitters/coxph_fitter.py#L755-L789
-
-                # it's faster if we can skip computing these when we don't need to.
-                phi_x_i_deaths = phi_x_i[-tied_death_counts:]
-                tie_phi = phi_i[-tied_death_counts:].sum()
-                tie_phi_x = (phi_x_i_deaths).sum(0)
-                tie_phi_x_x = dot(xi_deaths.T, phi_x_i_deaths)
-
-                increasing_proportion = ZERO_TO_N[:tied_death_counts] / tied_death_counts
-                numer = risk_phi_x - multiply.outer(increasing_proportion, tie_phi_x)
-                denom = 1.0 / (risk_phi - increasing_proportion * tie_phi)
-
-                # computes outer products and sums them together.
-                # Naive approach is to
-                # 1) broadcast tie_phi_x_x and increasing_proportion into a (tied_death_counts, d, d) matrix
-                # 2) broadcast risk_phi_x_x and denom into a (tied_death_counts, d, d) matrix
-                # 3) subtract them, and then sum to (d, d)
-                # Alternatively, we can sum earlier without having to explicitly create (_, d, d) matrices. This is used here.
-                #
-                a1 = einsum("ab,i->ab", risk_phi_x_x, denom) - einsum("ab,i->ab", tie_phi_x_x, increasing_proportion * denom)
-            else:
-                # no tensors here, but do some casting to make it easier in the converging step next.
-                numer = risk_phi_x
-                denom = 1.0 / np.array([risk_phi])
-                a1 = risk_phi_x_x * denom
-
-            summand = numer * denom[:, None]
-            # This is a batch outer product.
-            # given a matrix t, for each row, m, compute it's outer product: m.dot(m.T), and stack these new matrices together.
-            # which would be: einsum("Bi, Bj->Bij", t, t)
-            a2 = dot(summand.T, summand)
-
-            gradient = gradient + x_death_sum - weighted_average * summand.sum(0)
-            log_lik = log_lik + dot(x_death_sum, beta) + weighted_average * log(denom).sum()
-            hessian = hessian + weighted_average * (a2 - a1)
-            pos -= count_of_removals
-
-        return hessian, gradient, log_lik
+        pass
 
     def _partition_by_strata(self, X: DataFrame, T: Series, E: Series, entries: Optional[Series], weights: Series):
         for stratum, stratified_X in X.groupby(self.strata):
@@ -1885,29 +1536,12 @@ See https://stats.stackexchange.com/q/11109/11867 for more.\n",
         self, X: DataFrame, T: Series, E: Series, _weights: Series, index: Optional[Index] = None
     ) -> pd.DataFrame:
         # TODO: _weights unused
-        partial_hazard = self.predict_partial_hazard(X).values
-
-        if not self.strata:
-            baseline_at_T = self.baseline_cumulative_hazard_.loc[T, "baseline cumulative hazard"].values
-        else:
-            baseline_at_T = np.empty(0)
-            for name, T_ in T.groupby(by=self.strata):
-                baseline_at_T = np.append(baseline_at_T, self.baseline_cumulative_hazard_[name].loc[T_])
-
-        martingale = E - (partial_hazard * baseline_at_T)
-        return pd.DataFrame({self.duration_col: T.values, self.event_col: E.values, "martingale": martingale.values}, index=index)
+        pass
 
     def _compute_deviance(
         self, X: DataFrame, T: Series, E: Series, weights: Series, index: Optional[Index] = None
     ) -> pd.DataFrame:
-        df = self._compute_martingale(X, T, E, weights, index)
-        rmart = df.pop("martingale")
-
-        log_term = np.where((E.values - rmart.values) <= 0, 0, E.values * log(E.values - rmart.values))
-
-        deviance = np.sign(rmart) * np.sqrt(-2 * (rmart + log_term))
-        df["deviance"] = deviance
-        return df
+        pass
 
     def _compute_scaled_schoenfeld(
         self, X: DataFrame, T: Series, E: Series, weights: Series, index: Optional[Index] = None
@@ -1930,12 +1564,7 @@ See https://stats.stackexchange.com/q/11109/11867 for more.\n",
 
 
         """
-
-        n_deaths = self.event_observed.sum()
-        scaled_schoenfeld_resids = n_deaths * self._compute_schoenfeld(X, T, E, weights, index).dot(self.variance_matrix_)
-
-        scaled_schoenfeld_resids.columns = self.params_.index
-        return scaled_schoenfeld_resids
+        pass
 
     def _compute_schoenfeld(
         self, X: pd.DataFrame, T: pd.Series, E: pd.Series, weights: pd.Series, index: pd.Index
@@ -1945,115 +1574,14 @@ See https://stats.stackexchange.com/q/11109/11867 for more.\n",
         # Assumes sorted on T and on strata
         # cluster does nothing to this, as expected.
 
-        _, d = X.shape
-
-        if self.strata is not None:
-            schoenfeld_residuals = np.empty((0, d))
-
-            for schoenfeld_residuals_in_strata in self._partition_by_strata_and_apply(
-                X, T, E, weights, None, self._compute_schoenfeld_within_strata
-            ):
-                schoenfeld_residuals = np.append(schoenfeld_residuals, schoenfeld_residuals_in_strata, axis=0)
-
-        else:
-            schoenfeld_residuals = self._compute_schoenfeld_within_strata(X, T, E, weights, None)
-
-        # schoenfeld residuals are only defined for subjects with a non-zero event.
-        df = pd.DataFrame(schoenfeld_residuals[E, :], columns=self.params_.index, index=index[E])
-        return df
+        pass
 
     def _compute_schoenfeld_within_strata(self, X: DataFrame, T: Series, E: Series, weights: Series, entries: None) -> ndarray:
         """
         A positive value of the residual shows an X value that is higher than expected at that death time.
 
         """
-        # TODO: the diff_against is gross
-        # This uses Efron ties.
-
-        X = X.values
-        E = E.values
-        T = T.values
-        weights = weights.values
-
-        n, d = X.shape
-
-        if not np.any(E):
-            # sometimes strata have no deaths. This means nothing is returned
-            # in the below code.
-            return zeros((n, d))
-
-        # Init risk and tie sums to zero
-        risk_phi, tie_phi = 0, 0
-        risk_phi_x, tie_phi_x = zeros((1, d)), zeros((1, d))
-
-        # Init number of ties and weights
-        weight_count = 0.0
-        tie_count = 0
-
-        scores = weights * exp(dot(X, self.params_))
-
-        diff_against = []
-
-        schoenfeld_residuals = np.empty((0, d))
-
-        # Iterate backwards to utilize recursive relationship
-        for i in range(n - 1, -1, -1):
-            # Doing it like this to preserve shape
-            ti = T[i]
-            ei = E[i]
-            xi = X[i : i + 1]
-            score = scores[i : i + 1]
-            w = weights[i]
-
-            # Calculate phi values
-            phi_i = score
-            phi_x_i = phi_i * xi
-
-            # Calculate sums of Risk set
-            risk_phi = risk_phi + phi_i
-            risk_phi_x = risk_phi_x + phi_x_i
-
-            # Calculate sums of Ties, if this is an event
-            diff_against.append((xi, ei))
-            if ei:
-
-                tie_phi = tie_phi + phi_i
-                tie_phi_x = tie_phi_x + phi_x_i
-
-                # Keep track of count
-                tie_count += 1  # aka death counts
-                weight_count += w
-
-            if i > 0 and T[i - 1] == ti:
-                # There are more ties/members of the risk set
-                continue
-            elif tie_count == 0:
-                for _ in diff_against:
-                    schoenfeld_residuals = np.append(schoenfeld_residuals, zeros((1, d)), axis=0)
-                diff_against = []
-                continue
-
-            # There was atleast one event and no more ties remain. Time to sum.
-            weighted_mean = zeros((1, d))
-
-            for l in range(tie_count):
-
-                numer = risk_phi_x - l * tie_phi_x / tie_count
-                denom = risk_phi - l * tie_phi / tie_count
-
-                weighted_mean += numer / (denom * tie_count)
-
-            for xi, ei in diff_against:
-                schoenfeld_residuals = np.append(schoenfeld_residuals, ei * (xi - weighted_mean), axis=0)
-
-            # reset tie values
-            tie_count = 0
-            weight_count = 0.0
-            tie_phi = 0
-            tie_phi_x = zeros((1, d))
-            diff_against = []
-
-        return schoenfeld_residuals[::-1]
+        pass
 
     def _compute_delta_beta(
         self, X: DataFrame, T: Series, E: Series, weights: Series, index: Optional[Index] = None
@@ -2166,12 +1694,11 @@ See https://stats.stackexchange.com/q/11109/11867 for more.\n",
         return sandwich_estimator.values
 
     def _compute_z_values(self) -> Series:
-        return self.params_ / self.standard_errors_
+        pass
 
     def _compute_p_values(self) -> ndarray:
         #  Survival Analysis by John P. Klein and Melvin L. Moeschberger, Second Edition, page 256
-        U = self._compute_z_values() ** 2
-        return stats.chi2.sf(U, 1)
+        pass
 
     @property
     def summary(self) -> pd.DataFrame:
@@ -2182,31 +1709,10 @@ See https://stats.stackexchange.com/q/11109/11867 for more.\n",
         -------
         df : DataFrame
         """
-        ci = 100 * (1 - self.alpha)
-        z = utils.inv_normal_cdf(1 - self.alpha / 2)
-        with np.errstate(invalid="ignore", divide="ignore", over="ignore", under="ignore"):
-            df = pd.DataFrame(index=self.params_.index)
-            df["coef"] = self.params_
-            df["exp(coef)"] = self.hazard_ratios_
-            df["se(coef)"] = self.standard_errors_
-            df["coef lower %g%%" % ci] = self.confidence_intervals_["%g%% lower-bound" % ci]
-            df["coef upper %g%%" % ci] = self.confidence_intervals_["%g%% upper-bound" % ci]
-            df["exp(coef) lower %g%%" % ci] = self.hazard_ratios_ * exp(-z * self.standard_errors_)
-            df["exp(coef) upper %g%%" % ci] = self.hazard_ratios_ * exp(z * self.standard_errors_)
-            df["cmp to"] = np.zeros_like(self.params_)
-            df["z"] = self._compute_z_values()
-            df["p"] = self._compute_p_values()
-            df["-log2(p)"] = -utils.quiet_log2(df["p"])
-            return df
+        pass
 
     def _trivial_log_likelihood(self):
-        df = pd.DataFrame({"T": self.durations, "E": self.event_observed, "W": self.weights})
-        if self.entry_col is not None:
-            df["entry"] = self.entries
-            trivial_model = self.__class__().fit_right_censoring(df, "E", weights_col="W", entry_col="entry")
-        else:
-            trivial_model = self.__class__().fit_right_censoring(df, "E", weights_col="W")
-        return trivial_model.log_likelihood_
+        pass
 
     def log_likelihood_ratio_test(self) -> StatisticalResult:
         """
@@ -2214,21 +1720,7 @@ See https://stats.stackexchange.com/q/11109/11867 for more.\n",
         compare the existing model (with all the covariates) to the trivial model
         of no covariates.
         """
-        if hasattr(self, "_ll_null_"):
-            ll_null = self._ll_null_
-        else:
-            ll_null = self._trivial_log_likelihood()
-        ll_alt = self.log_likelihood_
-        test_stat = 2 * ll_alt - 2 * ll_null
-        degrees_freedom = self.params_.shape[0]
-        p_value = _chisq_test_p_value(test_stat, degrees_freedom=degrees_freedom)
-        return StatisticalResult(
-            p_value,
-            test_stat,
-            test_name="log-likelihood ratio test",
-            null_distribution="chi squared",
-            degrees_freedom=degrees_freedom,
-        )
+        pass
 
     def predict_partial_hazard(self, X: Union[ndarray, DataFrame]) -> pd.Series:
         r"""
@@ -2512,9 +2004,7 @@ See https://stats.stackexchange.com/q/11109/11867 for more.\n",
         predict_percentile
 
         """
-        subjects = utils._get_index(X)
-        v = self.predict_survival_function(X, conditional_after=conditional_after)[subjects]
-        return pd.Series(trapezoid(v.values.T, v.index), index=subjects)
+        pass
 
     def _compute_baseline_hazard(self, partial_hazards: DataFrame, name: Any) -> pd.DataFrame:
         # https://stats.stackexchange.com/questions/46532/cox-baseline-hazard
@@ -2607,56 +2097,7 @@ See https://stats.stackexchange.com/q/11109/11867 for more.\n",
             the matplotlib axis that be edited.
 
         """
-        from matplotlib import pyplot as plt
-
-        if ax is None:
-            ax = plt.gca()
-
-        errorbar_kwargs.setdefault("c", "k")
-        errorbar_kwargs.setdefault("fmt", "s")
-        errorbar_kwargs.setdefault("markerfacecolor", "white")
-        errorbar_kwargs.setdefault("markeredgewidth", 1.25)
-        errorbar_kwargs.setdefault("elinewidth", 1.25)
-        errorbar_kwargs.setdefault("capsize", 3)
-
-        z = utils.inv_normal_cdf(1 - self.alpha / 2)
-        user_supplied_columns = True
-
-        if columns is None:
-            user_supplied_columns = False
-            columns = self.params_.index
-
-        yaxis_locations = list(range(len(columns)))
-        log_hazards = self.params_.loc[columns].values.copy()
-
-        order = list(range(len(columns) - 1, -1, -1)) if user_supplied_columns else np.argsort(log_hazards)
-
-        if hazard_ratios:
-            exp_log_hazards = exp(log_hazards)
-            upper_errors = exp_log_hazards * (exp(z * self.standard_errors_[columns].values) - 1)
-            lower_errors = exp_log_hazards * (1 - exp(-z * self.standard_errors_[columns].values))
-            ax.errorbar(
-                exp_log_hazards[order],
-                yaxis_locations,
-                xerr=np.vstack([lower_errors[order], upper_errors[order]]),
-                **errorbar_kwargs,
-            )
-            ax.set_xlabel("HR (%g%% CI)" % ((1 - self.alpha) * 100))
-        else:
-            symmetric_errors = z * self.standard_errors_[columns].values
-            ax.errorbar(log_hazards[order], yaxis_locations, xerr=symmetric_errors[order], **errorbar_kwargs)
-            ax.set_xlabel("log(HR) (%g%% CI)" % ((1 - self.alpha) * 100))
-
-        best_ylim = ax.get_ylim()
-        ax.vlines(1 if hazard_ratios else 0, -2, len(columns) + 1, linestyles="dashed", linewidths=1, alpha=0.65, color="k")
-        ax.set_ylim(best_ylim)
-
-        tick_labels = [columns[i] for i in order]
-
-        ax.set_yticks(yaxis_locations)
-        ax.set_yticklabels(tick_labels)
-
-        return ax
+        pass
 
     def score(self, df: pd.DataFrame, scoring_method: str = "log_likelihood") -> float:
         """
@@ -2688,42 +2129,7 @@ See https://stats.stackexchange.com/q/11109/11867 for more.\n",
             cph.score(rossi_test)
 
         """
-        df = df.copy()
-
-        if self.strata:
-            df = df.set_index(self.strata)
-
-        df = df.sort_values([col for col in [self.duration_col, self.event_col] if (col is not None)])
-        T = df.pop(self.duration_col).astype(float)
-        E = (
-            df.pop(self.event_col)
-            if (self.event_col is not None)
-            else pd.Series(np.ones(len(df.index)), index=df.index, name="E")
-        ).astype(bool)
-        W = df.pop(self.weights_col) if self.weights_col else pd.Series(np.ones_like(E), index=T.index)
-        entries = df.pop(self.entry_col) if self.entry_col else None
-
-        if scoring_method == "log_likelihood":
-
-            df = self.regressors.transform_df(df)["beta_"]
-            df = utils.normalize(df, self._norm_mean.values, 1.0)
-
-            get_gradients = self._choose_gradient_calculator(T, df, entries)
-            optimal_beta = self.params_.values
-
-            if self.strata is None:
-                *_, ll_ = get_gradients(df, T, E, W, entries, optimal_beta)
-            else:
-                ll_ = sum(r[-1] for r in self._partition_by_strata_and_apply(df, T, E, W, entries, get_gradients, optimal_beta))
-            return ll_ / df.shape[0]
-
-        elif scoring_method == "concordance_index":
-            predictions = -self.predict_partial_hazard(df)
-            # TODO: move strata logic into concordance_index.
-            return concordance_index(T, predictions, event_observed=E)
-
-        else:
-            raise NotImplementedError()
+        pass
 
     @property
     def concordance_index_(self) -> float:
@@ -2739,30 +2145,7 @@ See https://stats.stackexchange.com/q/11109/11867 for more.\n",
         https://stats.stackexchange.com/questions/133817/stratified-concordance-index-survivalsurvconcordance
 
         """
-        # pylint: disable=access-member-before-definition
-
-        if not hasattr(self, "_concordance_index_"):
-            if self.strata:
-                # https://stats.stackexchange.com/questions/133817/stratified-concordance-index-survivalsurvconcordance
-                num_correct, num_tied, num_pairs = 0, 0, 0
-                for _, _df in self._predicted_partial_hazards_.groupby(self.strata):
-                    if _df.shape[0] == 1:
-                        continue
-                    _num_correct, _num_tied, _num_pairs = _concordance_summary_statistics(
-                        _df["T"].values, -_df["P"].values, _df["E"].values
-                    )
-                    num_correct += _num_correct
-                    num_tied += _num_tied
-                    num_pairs += _num_pairs
-            else:
-                df = self._predicted_partial_hazards_
-                num_correct, num_tied, num_pairs = _concordance_summary_statistics(
-                    df["T"].values, -df["P"].values, df["E"].values
-                )
-
-            self._concordance_index_ = _concordance_ratio(num_correct, num_tied, num_pairs)
-            return self.concordance_index_
-        return self._concordance_index_
+        pass
 
     @property
     def AIC_(self):
@@ -2784,54 +2167,33 @@ class ParametricCoxModelFitter(ParametricRegressionFitter, ProportionalHazardMix
 
     @property
     def baseline_hazard_(self):
-        return self.baseline_hazard_at_times(self.timeline)
+        pass
 
     @property
     def baseline_survival_(self):
-        return self.baseline_survival_at_times(self.timeline)
+        pass
 
     @property
     def baseline_cumulative_hazard_(self):
-        return self.baseline_cumulative_hazard_at_times(self.timeline)
+        pass
 
     def baseline_hazard_at_times(self, times=None):
         """
         Predict the baseline hazard at times (Defaults to observed durations)
         """
-        times = utils.coalesce(times, self.timeline)
-        if self.strata is not None:
-            v = self.predict_hazard(self._central_values.reset_index(), times=times)
-            v.columns = self._central_values.index.values
-        else:
-            v = self.predict_hazard(self._central_values, times=times)
-            v.columns = ["baseline hazard"]
-        return v
+        pass
 
     def baseline_survival_at_times(self, times: Iterable = None):
         """
         Predict the baseline survival at times (Defaults to observed durations)
         """
-        times = utils.coalesce(times, self.timeline)
-        if self.strata is not None:
-            v = self.predict_survival_function(self._central_values.reset_index(), times=times)
-            v.columns = self._central_values.index.values
-        else:
-            v = self.predict_survival_function(self._central_values, times=times)
-            v.columns = ["baseline survival"]
-        return v
+        pass
 
     def baseline_cumulative_hazard_at_times(self, times: Iterable = None):
         """
         Predict the baseline cumulative hazard at times (Defaults to observed durations)
         """
-        times = utils.coalesce(times, self.timeline)
-        if self.strata is not None:
-            v = self.predict_cumulative_hazard(self._central_values.reset_index(), times=times)
-            v.columns = self._central_values.index.values
-        else:
-            v = self.predict_cumulative_hazard(self._central_values, times=times)
-            v.columns = ["baseline cumulative hazard"]
-        return v
+        pass
 
     def predict_cumulative_hazard(self, df, *, times: Iterable = None, conditional_after: Iterable = None):
         """
@@ -2916,36 +2278,7 @@ class ParametricCoxModelFitter(ParametricRegressionFitter, ProportionalHazardMix
             the hazards of individuals over the timeline
 
         """
-        if isinstance(df, pd.Series):
-            df = df.to_frame().T.infer_objects()
-
-        df = df.copy()
-
-        if self.strata is not None:
-            df = df.reset_index().set_index(self.strata)
-
-            cumulative_hazard = pd.DataFrame()
-            if conditional_after is not None:
-                # need to pass this into the groupby
-                df["conditional_after_"] = conditional_after
-
-            for stratum, stratified_X in df.groupby(self.strata):
-
-                if conditional_after is not None:
-                    conditional_after_ = stratified_X.pop("conditional_after_")
-                else:
-                    conditional_after_ = None
-
-                cumulative_hazard_ = super(ParametricCoxModelFitter, self).predict_hazard(
-                    stratified_X, times=times, conditional_after=conditional_after_
-                )
-                cumulative_hazard_.columns = stratified_X["index"]
-                cumulative_hazard = cumulative_hazard.merge(cumulative_hazard_, how="outer", right_index=True, left_index=True)
-
-            return cumulative_hazard
-
-        else:
-            return super(ParametricCoxModelFitter, self).predict_hazard(df, times=times, conditional_after=conditional_after)
+        pass
 
     @property
     def AIC_partial_(self):
@@ -3003,13 +2336,7 @@ class ParametricSplinePHFitter(ParametricCoxModelFitter, SplineFitterMixin):
 
     @property
     def _fitted_parameter_names(self):
-        if self.strata is not None:
-            names = ["beta_"]
-            for stratum in self.strata_values:
-                names += [self._strata_labeler(stratum, i) for i in range(1, self.n_baseline_knots + 1)]
-            return names
-        else:
-            return ["beta_"] + ["phi%d_" % i for i in range(1, self.n_baseline_knots + 1)]
+        pass
 
     def _set_knots(self, T, E):
         self.knots = np.percentile(T[E.astype(bool).values], np.linspace(5, 95, self.n_baseline_knots + 1))
@@ -3128,13 +2455,7 @@ class ParametricPiecewiseBaselinePHFitter(ParametricCoxModelFitter, Proportional
 
     @property
     def _fitted_parameter_names(self):
-        if self.strata is not None:
-            names = ["beta_"]
-            for stratum in self.strata_values:
-                names += [self._strata_labeler(stratum, i) for i in range(2, self.n_breakpoints + 2)]
-            return names
-        else:
-            return ["beta_"] + ["log_lambda%d_" % i for i in range(2, self.n_breakpoints + 2)]
+        pass
 
     def _create_initial_point(self, Ts, E, entries, weights, Xs):
         #  Some non-zero initial points. This is important as it nudges the model slightly away from the degenerate all-zeros model. Try setting it to 0, and watch the model fail to converge.

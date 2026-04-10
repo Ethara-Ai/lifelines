@@ -36,29 +36,4 @@ def lowess(x, y, f=2.0 / 3.0, iterations=1):
     smoother curve. The number of robustifying iterations is given by iter. The
     function will run faster with a smaller number of iterations.
     """
-    n = len(x)
-    r = int(ceil(f * n))
-    h = np.clip([np.sort(np.abs(x - x[i]))[r] for i in range(n)], 1e-8, np.inf)
-    w = np.clip(np.abs((x[:, None] - x[None, :]) / h), 0.0, 1.0)
-    w = (1 - w ** 3) ** 3
-    yest = np.zeros(n)
-    delta = np.ones(n)
-    for _ in range(iterations):
-        for i in range(n):
-            weights = delta * w[:, i]
-            b = np.array([np.sum(weights * y), np.sum(weights * y * x)])
-            A = np.array([[np.sum(weights), np.sum(weights * x)], [np.sum(weights * x), np.sum(weights * x * x)]])
-            # I think it is safe to assume this.
-            # pylint: disable=unexpected-keyword-arg
-            try:
-                beta = linalg.solve(A, b, assume_a="pos", check_finite=False)
-            except np.linalg.LinAlgError:
-                beta = [0, 0]
-            yest[i] = beta[0] + beta[1] * x[i]
-
-        residuals = y - yest
-        s = np.median(np.abs(residuals))
-        delta = np.clip(residuals / (6.0 * s), -1, 1)
-        delta = (1 - delta ** 2) ** 2
-
-    return yest
+    pass

@@ -18,7 +18,7 @@ def _load_dataset(filename, **kwargs):
     -------
         output: DataFrame
     """
-    return pd.read_csv(resources.files("lifelines") / "datasets" / filename, engine="python", **kwargs)
+    pass
 
 
 def load_recur(**kwargs):
@@ -47,7 +47,7 @@ def load_recur(**kwargs):
             1,43,0,6,9,1,2
 
     """
-    return _load_dataset("recur.csv", **kwargs)
+    pass
 
 
 def load_multicenter_aids_cohort_study(**kwargs):
@@ -74,7 +74,7 @@ def load_multicenter_aids_cohort_study(**kwargs):
     ----------
     [1] Cole SR, Hudgens MG. Survival analysis in infectious disease research: describing events in time. AIDS. 2010;24(16):2423-31.
     """
-    return _load_dataset("multicenter_aids_cohort.tsv", sep="\t", index_col=0, **kwargs)
+    pass
 
 
 def load_holly_molly_polly(**kwargs):
@@ -90,7 +90,7 @@ def load_holly_molly_polly(**kwargs):
         4  P       1        1            0          20   0   20
 
     """
-    return _load_dataset("holly_molly_polly.tsv", sep=r"\s", **kwargs)
+    pass
 
 
 def load_leukemia(**kwargs):
@@ -110,7 +110,7 @@ def load_leukemia(**kwargs):
     ----------
     From http://web1.sph.emory.edu/dkleinb/allDatasets/surv2datasets/anderson.dat
     """
-    return _load_dataset("anderson.csv", sep=" ", **kwargs)
+    pass
 
 
 def load_canadian_senators(**kwargs):
@@ -131,7 +131,7 @@ def load_canadian_senators(**kwargs):
             observed                                                            True
 
     """
-    return _load_dataset("canadian_senators.csv", **kwargs)
+    pass
 
 
 def load_dd(**kwargs):
@@ -161,7 +161,7 @@ def load_dd(**kwargs):
     Cheibub, José Antonio, Jennifer Gandhi, and James Raymond Vreeland. 2010. “Democracy and Dictatorship Revisited.” Public Choice, vol. 143, no. 2-1, pp. 67-101.
 
     """
-    return _load_dataset("dd.csv", **kwargs)
+    pass
 
 
 def load_kidney_transplant(**kwargs):
@@ -180,7 +180,7 @@ def load_kidney_transplant(**kwargs):
             black_female     0
 
     """
-    return _load_dataset("kidney_transplant.csv", **kwargs)
+    pass
 
 
 def load_larynx(**kwargs):
@@ -197,7 +197,7 @@ def load_larynx(**kwargs):
              3.2   58      1         0          0         0
 
     """
-    return _load_dataset("larynx.csv", **kwargs)
+    pass
 
 
 def load_lung(**kwargs):
@@ -220,7 +220,7 @@ def load_lung(**kwargs):
     Loprinzi CL. Laurie JA. Wieand HS. Krook JE. Novotny PJ. Kugler JW. Bartel J. Law M. Bateman M. Klatt NE. et al. Prospective evaluation of prognostic variables from patient-completed questionnaires. North Central Cancer Treatment Group. Journal of Clinical Oncology. 12(3):601-7, 1994.
 
     """
-    return _load_dataset("lung.csv", **kwargs)
+    pass
 
 
 def load_panel_test(**kwargs):
@@ -237,7 +237,7 @@ def load_panel_test(**kwargs):
              2  1  0   1.2     1
 
     """
-    return _load_dataset("panel_test.csv", **kwargs)
+    pass
 
 
 def load_psychiatric_patients(**kwargs):
@@ -254,7 +254,7 @@ def load_psychiatric_patients(**kwargs):
              21  30  0    1
 
     """
-    return _load_dataset("psychiatric_patients.csv", **kwargs)
+    pass
 
 
 def load_static_test(**kwargs):
@@ -272,7 +272,7 @@ def load_static_test(**kwargs):
              6  0  1    -6    -6
              7  2  1    -7    -7
     """
-    return _load_dataset("static_test.csv", **kwargs)
+    pass
 
 
 def load_lcd(**kwargs):
@@ -295,7 +295,7 @@ def load_lcd(**kwargs):
             0  1  alluvial_fan
             1  1  alluvial_fan
     """
-    return _load_dataset("CuZn-LeftCensoredDataset.csv", **kwargs)
+    pass
 
 
 def load_nh4(**kwargs):
@@ -313,7 +313,7 @@ def load_nh4(**kwargs):
         Size: (104,3)
 
     """
-    return _load_dataset("nh4.csv", index_col=[0], **kwargs)
+    pass
 
 
 def load_waltons(**kwargs):
@@ -330,7 +330,7 @@ def load_waltons(**kwargs):
             19  1  miR-137
 
     """
-    return _load_dataset("waltons_dataset.csv", **kwargs)
+    pass
 
 
 def load_rossi(**kwargs):
@@ -355,7 +355,7 @@ def load_rossi(**kwargs):
     Rossi, P.H., R.A. Berk, and K.J. Lenihan (1980). Money, Work, and Crime:     Some Experimental Results. New York: Academic Press.     John Fox, Marilia Sa Carvalho (2012). The RcmdrPlugin.survival Package: Extending the R Commander Interface to Survival Analysis. Journal of Statistical Software, 49(7), 1-32.
 
     """
-    return _load_dataset("rossi.csv", **kwargs)
+    pass
 
 
 def load_regression_dataset(**kwargs):
@@ -373,7 +373,7 @@ def load_regression_dataset(**kwargs):
             1.613324  0.125566  1.921325   7.637764  1
 
     """
-    return _load_dataset("regression.csv", **kwargs)
+    pass
 
 
 def load_g3(**kwargs):
@@ -391,7 +391,7 @@ def load_g3(**kwargs):
             time             53
 
     """
-    return _load_dataset("g3.csv", **kwargs)
+    pass
 
 
 def load_stanford_heart_transplants(**kwargs):
@@ -415,7 +415,7 @@ def load_stanford_heart_transplants(**kwargs):
         Statistical Assoc, 72:27–36, 1977.
 
     """
-    return _load_dataset("stanford_heart.csv", **kwargs)
+    pass
 
 
 def load_gbsg2(**kwargs):
@@ -441,7 +441,7 @@ def load_gbsg2(**kwargs):
 
     M. Schumacher, G. Basert, H. Bojar, K. Huebner, M. Olschewski, W. Sauerbrei, C. Schmoor, C. Beyerle, R.L.A. Neumann and H.F. Rauschecker for the German Breast Cancer Study Group (1994), Randomized 2 × 2 trial evaluating hormonal treatment and the duration of chemotherapy in node- positive breast cancer patients. Journal of Clinical Oncology, 12, 2086–2093
     """
-    return _load_dataset("gbsg2.csv", **kwargs)
+    pass
 
 
 def load_dfcv():
@@ -463,9 +463,7 @@ def load_dfcv():
     -----------
     From http://www.math.ucsd.edu/~rxu/math284/slect7.pdf
     """
-    from lifelines.datasets.dfcv_dataset import dfcv
-
-    return dfcv.copy()
+    pass
 
 
 def load_lymphoma(**kwargs):
@@ -486,7 +484,7 @@ def load_lymphoma(**kwargs):
     ----------
     From https://www.statsdirect.com/help/content/survival_analysis/logrank.htm
     """
-    return _load_dataset("lymphoma.csv", **kwargs)
+    pass
 
 
 def load_diabetes(**kwargs):
@@ -511,8 +509,7 @@ def load_diabetes(**kwargs):
               8     20  female
              14     14    male
     """
-
-    return _load_dataset("interval_diabetes.csv", index_col=0, **kwargs)
+    pass
 
 
 def load_lupus(**kwargs):
@@ -534,7 +531,7 @@ def load_lupus(**kwargs):
     In lifelines v0.23.7, two rows were updated with more correct data (transcription problems originally.)
 
     """
-    return _load_dataset("merrell1955.csv", index_col=0, **kwargs)
+    pass
 
 
 def load_lymph_node(**kwargs):
@@ -547,7 +544,7 @@ def load_lymph_node(**kwargs):
 
     Hosmer, D.W. and Lemeshow, S. and May, S. (2008). Applied Survival Analysis: Regression Modeling of Time to Event Data: Second Edition, John Wiley and Sons Inc., New York, NY
     """
-    return _load_dataset("lymph_node.csv", index_col=0, **kwargs)
+    pass
 
 
 def load_c_botulinum_lag_phase(**kwargs):
@@ -560,7 +557,7 @@ def load_c_botulinum_lag_phase(**kwargs):
     Montville, THOMAS J. "Interaction of pH and NaCl on culture density of Clostridium botulinum 62A." Appl. Environ. Microbiol. 46.4 (1983): 961-963.
 
     """
-    return _load_dataset("c_botulinum_lag_phase.csv", **kwargs)
+    pass
 
 
 def load_mice(**kwargs):
@@ -571,4 +568,4 @@ def load_mice(**kwargs):
     -----------
     Hoel D. and Walburg, H.,(1972), Statistical analysis of survival experiments, The Annals of Statistics, 18, 1259-1294
     """
-    return _load_dataset("mice.csv", **kwargs)
+    pass

@@ -155,11 +155,7 @@ class NelsonAalenFitter(UnivariateFitter):
         return self
 
     def plot_hazard(self, bandwidth=None, **kwargs):
-        if bandwidth is None:
-            raise ValueError("Must specify a bandwidth parameter in the call to plot_hazard, e.g. `plot_hazard(bandwidth=1.0)`")
-        estimate = self.smoothed_hazard_(bandwidth)
-        confidence_intervals = self.smoothed_hazard_confidence_intervals_(bandwidth, estimate.values[:, 0])
-        return _plot_estimate(self, estimate, confidence_intervals=confidence_intervals, **kwargs)
+        pass
 
     def _bounds(self, cumulative_sq_, alpha, ci_labels):
         z = inv_normal_cdf(1 - alpha / 2)
@@ -176,24 +172,16 @@ class NelsonAalenFitter(UnivariateFitter):
         return df
 
     def _variance_f_smooth(self, population, deaths):
-        cum_ = np.cumsum(1.0 / np.arange(1, np.max(population) + 1) ** 2)
-        return pd.Series(
-            cum_[population - 1] - np.where(population - deaths - 1 >= 0, cum_[population - deaths - 1], 0),
-            index=population.index,
-        )
+        pass
 
     def _variance_f_discrete(self, population, deaths):
-        return (1 - deaths / population) * (deaths / population) * (1.0 / population)
+        pass
 
     def _additive_f_smooth(self, population, deaths):
-        cum_ = np.cumsum(1.0 / np.arange(1, np.max(population) + 1))
-        return pd.Series(
-            cum_[population - 1] - np.where(population - deaths - 1 >= 0, cum_[population - deaths - 1], 0),
-            index=population.index,
-        )
+        pass
 
     def _additive_f_discrete(self, population, deaths):
-        return (deaths / population).replace([np.inf], 0)
+        pass
 
     def smoothed_hazard_(self, bandwidth):
         """
@@ -207,18 +195,7 @@ class NelsonAalenFitter(UnivariateFitter):
         DataFrame:
           a DataFrame of the smoothed hazard
         """
-        timeline = self.timeline
-        cumulative_hazard_name = self.cumulative_hazard_.columns[0]
-        hazard_name = "differenced-" + cumulative_hazard_name
-        hazard_ = self.cumulative_hazard_.diff().fillna(self.cumulative_hazard_.iloc[0])
-        C = (hazard_[cumulative_hazard_name] != 0.0).values
-        return pd.DataFrame(
-            1.0
-            / bandwidth
-            * np.dot(epanechnikov_kernel(timeline[:, None], timeline[C][None, :], bandwidth), hazard_.values[C, :]),
-            columns=[hazard_name],
-            index=timeline,
-        )
+        pass
 
     def smoothed_hazard_confidence_intervals_(self, bandwidth, hazard_=None):
         """
@@ -229,24 +206,7 @@ class NelsonAalenFitter(UnivariateFitter):
           hazard_: numpy array
             a computed (n,) numpy array of estimated hazard rates. If none, uses ``smoothed_hazard_``
         """
-        if hazard_ is None:
-            hazard_ = self.smoothed_hazard_(bandwidth).values[:, 0]
-
-        timeline = self.timeline
-        z = inv_normal_cdf(1 - self.alpha / 2)
-        self._cumulative_sq.iloc[0] = 0
-        var_hazard_ = self._cumulative_sq.diff().fillna(self._cumulative_sq.iloc[0])
-        C = var_hazard_.values != 0.0  # only consider the points with jumps
-        std_hazard_ = np.sqrt(
-            1.0
-            / (bandwidth**2)
-            * np.dot(epanechnikov_kernel(timeline[:, None], timeline[C][None, :], bandwidth) ** 2, var_hazard_.values[C])
-        )
-        values = {
-            self.ci_labels[0]: hazard_ * np.exp(z * std_hazard_ / hazard_),
-            self.ci_labels[1]: hazard_ * np.exp(-z * std_hazard_ / hazard_),
-        }
-        return pd.DataFrame(values, index=timeline)
+        pass
 
     @property
     def conditional_time_to_event_(self):

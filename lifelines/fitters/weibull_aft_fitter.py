@@ -112,13 +112,7 @@ class WeibullAFTFitter(ParametericAFTRegressionFitter, ProportionalHazardMixin):
     def _log_hazard(
         self, params: Union[DictBox, Dict[str, np.array]], T: Union[float, np.array], Xs: DataframeSlicer
     ) -> Union[np.array, ArrayBox]:
-        lambda_params = params["lambda_"]
-        log_lambda_ = Xs["lambda_"] @ lambda_params
-
-        rho_params = params["rho_"]
-        log_rho_ = Xs["rho_"] @ rho_params
-
-        return log_rho_ - log_lambda_ + np.expm1(log_rho_) * (np.log(T) - log_lambda_)
+        pass
 
     def predict_percentile(
         self,
@@ -193,5 +187,4 @@ class WeibullAFTFitter(ParametericAFTRegressionFitter, ProportionalHazardMixin):
         --------
         predict_median, predict_percentile
         """
-        lambda_, rho_ = self._prep_inputs_for_prediction_and_return_scores(df, ancillary)
-        return pd.Series((lambda_ * gamma(1 + 1 / rho_)), index=_get_index(df))
+        pass

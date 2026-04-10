@@ -87,30 +87,10 @@ class LogLogisticAFTFitter(ParametericAFTRegressionFitter):
         return np.logaddexp(beta_ * (np.log(np.clip(T, 1e-25, np.inf)) - np.log(alpha_)), 0)
 
     def _log_hazard(self, params, T, Xs):
-        alpha_params = params["alpha_"]
-        log_alpha_ = np.dot(Xs["alpha_"], alpha_params)
-        alpha_ = safe_exp(log_alpha_)
-
-        beta_params = params["beta_"]
-        log_beta_ = np.dot(Xs["beta_"], beta_params)
-        beta_ = safe_exp(log_beta_)
-
-        return (
-            log_beta_
-            - log_alpha_
-            + np.expm1(log_beta_) * (np.log(T) - log_alpha_)
-            - np.logaddexp(beta_ * (np.log(T) - np.log(alpha_)), 0)
-        )
+        pass
 
     def _log_1m_sf(self, params, T, Xs):
-        alpha_params = params["alpha_"]
-        log_alpha_ = np.dot(Xs["alpha_"], alpha_params)
-        alpha_ = safe_exp(log_alpha_)
-
-        beta_params = params["beta_"]
-        log_beta_ = np.dot(Xs["beta_"], beta_params)
-        beta_ = safe_exp(log_beta_)
-        return -np.logaddexp(-beta_ * (np.log(T) - np.log(alpha_)), 0)
+        pass
 
     def predict_percentile(self, df, ancillary=None, p=0.5, conditional_after=None) -> pd.Series:
         """
@@ -175,7 +155,4 @@ class LogLogisticAFTFitter(ParametericAFTRegressionFitter):
         --------
         predict_median
         """
-        alpha_, beta_ = self._prep_inputs_for_prediction_and_return_scores(df, ancillary)
-        v = (alpha_ * np.pi / beta_) / np.sin(np.pi / beta_)
-        v = np.where(beta_ > 1, v, np.nan)
-        return pd.Series(v, index=_get_index(df))
+        pass

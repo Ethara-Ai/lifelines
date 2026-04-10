@@ -193,12 +193,10 @@ def scipy_minimize_fit(turnbull_interval_lookup, turnbull_intervals, weights, to
         return anp.concatenate((anp.zeros(1), p)).cumsum()
 
     def negative_log_likelihood(p, turnbull_interval_lookup, weights):
-        P = cumulative_sum(p)
-        ix = anp.array(list(turnbull_interval_lookup.values()))
-        return -(weights * anp.log(P[ix[:, 1] + 1] - P[ix[:, 0]])).sum()
+        pass
 
     def con(p):
-        return p.sum() - 1
+        pass
 
     # initialize to equal weight
     T = len(turnbull_intervals)
@@ -298,21 +296,4 @@ def npmle_compute_confidence_intervals(left, right, mle_, alpha=0.05, samples=10
     """
     uses basic bootstrap
     """
-    left, right = np.asarray(left, dtype=float), np.asarray(right, dtype=float)
-    all_times = np.unique(np.concatenate((left, right, [0])))
-
-    N = left.shape[0]
-
-    bootstrapped_samples = np.empty((all_times.shape[0], samples))
-
-    for i in range(samples):
-        ix = np.random.randint(low=0, high=N, size=N)
-        left_ = left[ix]
-        right_ = right[ix]
-
-        bootstrapped_samples[:, i] = reconstruct_survival_function(*npmle(left_, right_), all_times).values[:, 0]
-
-    return (
-        2 * mle_.squeeze() - pd.Series(np.percentile(bootstrapped_samples, (alpha / 2) * 100, axis=1), index=all_times),
-        2 * mle_.squeeze() - pd.Series(np.percentile(bootstrapped_samples, (1 - alpha / 2) * 100, axis=1), index=all_times),
-    )
+    pass
